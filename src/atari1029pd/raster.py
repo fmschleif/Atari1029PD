@@ -46,6 +46,25 @@ def convert(image,width_mm=180,height_mm=270,method='threshold',threshold=160):
     return gray.point(lambda v:255 if v>=threshold else 0,mode='1')
 
 
+def document_bitmap(path,page,max_height,method):
+    """Render PDF at physical printer resolution without shrinking its page."""
+    with tempfile.TemporaryDirectory(prefix='atari1029pd-native-') as td:
+        prefix=str(Path(td)/'page')
+        result=subprocess.run(['pdftoppm','-f',str(page),'-l',str(page),
+            '-singlefile','-rx',str(XDPI),'-ry',str(YDPI),'-png',str(path),prefix],
+            capture_output=True,text=True,timeout=60)
+        if result.returncode or not Path(prefix+'.png').exists():
+            raise ValueError('PDF-Seite konnte nicht gerendert werden: '+result.stderr.strip())
+        with Image.open(prefix+'.png') as image:
+            gray=image.convert('L')
+        # Center the printable 8-inch window; preserve physical character size.
+        left=max(0,(gray.width-MAX_WIDTH)//2)
+        gray=gray.crop((left,0,min(gray.width,left+MAX_WIDTH),min(gray.height,max_height)))
+        if method=='gray':return gray
+        if method=='dither':return gray.convert('1',dither=Image.Dither.FLOYDSTEINBERG)
+        return gray.point(lambda v:255 if v>=160 else 0,mode='1')
+
+
 def band_bytes(bitmap,y):
     w,h=bitmap.size
     return bytes(sum((1<<(6-row)) for row in range(7)
@@ -58,9 +77,16 @@ def encode(bitmap):
     requests=[]
     for y in range(0,h,7):
         # ESC A (0x41) selects seven-pin graphics.
-        stream=(b'\x1b9' if y==0 else b'')+b'\x1bA'+w.to_bytes(2,'big')+band_bytes(bitmap,y)
-        # At 480 columns the printer wraps itself. EOL would print an extra blank band.
-        if w<MAX_WIDTH:stream+=b'\x9b'
+        prefix=b'\x1b9' if y==0 else b''
+        data=band_bytes(bitmap,y)
+        if not any(data):
+            # At 9 LPI an empty line advances the same seven-dot band. Avoid
+            # transferring 480 zero columns for white page margins.
+            stream=prefix+b'\x9b'
+        else:
+            stream=prefix+b'\x1bA'+w.to_bytes(2,'big')+data
+            # At 480 columns the printer wraps itself. EOL adds a blank band.
+            if w<MAX_WIDTH:stream+=b'\x9b'
         # EOL discards the REST OF ITS SIO FRAME. Start next band in a new frame.
         for start in range(0,len(stream),40):
             requests.append((0x57,0x4e,1,stream[start:start+40].ljust(40,b'\0')))

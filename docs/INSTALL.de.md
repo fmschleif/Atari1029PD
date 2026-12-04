@@ -114,3 +114,101 @@ lpoptions -p Atari1029 -o pdftopdfAutoRotate=false -o orientation-requested=3
 ```
 
 Dann den Druckdialog neu öffnen. Weitere Optionen: [CUPS](CUPS.md), [CLI](BILD_UND_PDF.md), [vollständige englische Installation](INSTALL.md).
+
+## LibreOffice, Text und Druckgroesse
+
+Fuer Dokumente: **A4 Hochformat**, **eine Seite pro Blatt**, **100 % / Originalgroesse**.
+Der Installer setzt **Document size → Actual size (100 percent)**,
+**Graphics → Black and white** und **Output Layout → Preserve page margins and advance**.
+Der Treiber verkleinert die A4-Seite damit nicht mehr zusaetzlich.
+Die maximale Druckbreite ist 203,2 mm; auf A4 werden aussen etwa 3,4 mm je Seite abgeschnitten.
+Normale Dokumentraender einhalten. Text wird weiterhin als Grafik mit 60 × 63 dpi gedruckt.
+Fuer Fotos/GIMP **Grayscale dots** waehlen; fuer Text ist **Black and white** meist klarer.
+
+Bestehende Installation nach Ende laufender Auftraege mit dem aktuellen Installer aktualisieren:
+
+```sh
+make
+sudo /usr/bin/python3 tools/install_cups.py --install --desktop-user "$USER"
+lpoptions -p Atari1029 -o DocumentScale=Actual -o RasterMode=Threshold -o ContentLayout=Page -o scaling=100 -o number-up=1
+```
+
+Danach den Druckdialog neu oeffnen. Details: [CUPS.md](CUPS.md).
+
+### Schriftwahl und Lesbarkeit
+
+LibreOffice-Text wird vom CUPS-Treiber als Grafik mit **60 × 63 dpi** ausgegeben,
+nicht mit den eingebauten Druckerzeichen. Bei 12 pt umfasst bereits die gesamte
+Schriftkegelhoehe nur etwa zehn vertikale Rasterpunkte; die sichtbaren Buchstaben
+sind kleiner. Feine Striche, Serifen und enge Zwischenraeume koennen deshalb
+verschwinden oder zusammenlaufen. Originalgroesse korrigiert die Skalierung,
+erhoeht aber nicht die Rasteraufloesung.
+
+Als Ausgangspunkt **DejaVu Sans oder Liberation Sans in 12–14 pt** ausprobieren.
+Bei zu duennen Strichen kann Fettdruck helfen; bei ohnehin engen Buchstaben
+kann er dagegen Zwischenraeume schliessen. Fuer kleine oder feine Schriften
+gegebenenfalls weiter vergroessern. Diese Vorschlaege sind keine Garantie fuer
+jede Schrift und jedes Dokument.
+
+Fuer Text **Graphics → Black and white**, **Actual size (100 percent)** und
+eine Seite pro Blatt verwenden. **Grayscale dots** ist eher fuer Fotos und
+Graustufen gedacht und kann Schriftkanten ausfransen lassen.
+
+Ein CUPS-Modus mit den eingebauten Druckerzeichen ist derzeit nicht implementiert.
+Er koennte fuer einfachen Text geeigneter sein, wuerde aber beliebige
+LibreOffice-Schriftarten und das genaue Dokumentlayout nicht erhalten.
+
+## IPP-Anbindung fuer CUPS 2 und CUPS 3
+
+Die separate IPP-Printer-Application ist ohne PPD im Dienst nutzbar und verarbeitet
+PWG- und Apple-Raster. Getestet sind die CUPS-2-Desktop-Filterkette sowie Client,
+Server und Rasterbibliothek aus libcups 3.0.3. Ein Austausch des installierten
+CUPS ist nicht erforderlich. Die alte Warteschlange bleibt erhalten.
+
+Laufende Druckauftraege abschliessen und eine eventuell noch laufende
+`printer_app.py`-Sitzung mit Strg+C beenden. Dann:
+
+```sh
+sudo apt install cups-ipp-utils cups-client cups-filters avahi-daemon
+make
+sudo /usr/bin/python3 tools/install_ipp.py --install --execute
+```
+
+Ohne `--execute` wird ein reiner Simulationsdienst installiert. Nach der
+Hardwareinstallation den USB-Adapter neu verbinden. Die Installation sendet
+keinen Druckauftrag. Dienst und Protokolle pruefen:
+
+```sh
+systemctl status atari1029pd-ipp
+sudo journalctl -u atari1029pd-ipp -n 50 --no-pager
+```
+
+Die zusaetzliche Desktop-Warteschlange einrichten:
+
+```sh
+sudo lpadmin -p Atari1029-IPP -E \
+  -v ipp://localhost:8631/ipp/print -m everywhere \
+  -o printer-is-shared=false -o printer-error-policy=stop-printer
+lpoptions -p Atari1029-IPP -o media=iso_a4_210x297mm \
+  -o sides=one-sided -o number-up=1 -o print-scaling=none
+```
+
+Danach **Atari1029-IPP** in LibreOffice/GIMP auswaehlen: A4 Hochformat,
+eine Seite pro Blatt, eine Kopie, Originalgroesse. Der Dienst laeuft im
+Hintergrund; ein Terminal muss nicht offen bleiben. Standardmaessig stoppt er
+nach dem letzten bedruckten Streifen, ohne den weissen A4-Rest vorzuschieben.
+Leere Seiten werden uebersprungen. Nur mit `--layout Page` beim Installieren
+wird stattdessen bis zum naechsten Seitenanfang vorgeschoben. Die Druckqualitaet bleibt
+auf die native Grafikaufloesung von 60 × 63 dpi begrenzt.
+
+Ein PDF-Test ohne Desktop-Warteschlange (druckt bei aktivem Hardwaredienst):
+
+```sh
+/usr/bin/python3 tools/ipp_submit.py examples/pdf-test.pdf --pages 1
+```
+
+Bei einem Fehler keine automatische Wiederholung: Papier und Protokolle pruefen,
+unbeabsichtigte Auftraege abbrechen und erst danach die Fehlersperre aufheben.
+Die vollstaendige Anleitung mit Dienststeuerung, Wiederanlauf, Deinstallation,
+Grenzen und Tests steht in [CUPS3.md](CUPS3.md). Der komplette CUPS-3-Desktop
+wurde nicht getestet; die libcups-3-Protokoll- und Rasteranbindung dagegen schon.

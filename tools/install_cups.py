@@ -126,7 +126,8 @@ def install(serial, user):
     run('lpadmin', '-p', 'Atari1029', '-E', '-v', 'atari1029:/'+serial,
         '-P', '/usr/share/ppd/atari/Atari1029.ppd',
         '-o', 'printer-is-shared=false', '-o', 'printer-error-policy=stop-printer',
-        '-o', 'PageSize=A4', '-o', 'RasterMode=Dither', '-o', 'ContentLayout=Compact',
+        '-o', 'PageSize=A4', '-o', 'RasterMode=Threshold', '-o', 'ContentLayout=Page',
+        '-o', 'DocumentScale=Actual',
         '-o', 'job-sheets-default=none,none')
     run('runuser', '-u', user, '--', 'lpoptions', '-p', 'Atari1029',
         '-o', 'pdftopdfAutoRotate=false', '-o', 'orientation-requested=3')

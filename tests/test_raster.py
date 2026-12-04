@@ -54,6 +54,21 @@ class RasterTests(unittest.TestCase):
                         for k in range(7):
                             y=band*7+k
                             self.assertEqual(bool(b&(64>>k)),y<17 and im.getpixel((x,y))==0)
+    def test_white_bands_use_feed_without_changing_dot_positions(self):
+        for width in (40,480):
+            image=Image.new('1',(width,21),1)
+            image.putpixel((width-1,8),0)
+            requests=encode(image)
+            rows=decode(requests)
+            self.assertEqual(len(rows),3)
+            self.assertEqual(rows[0],[])
+            self.assertEqual(rows[2],[])
+            self.assertEqual(rows[1],list(band_bytes(image,7)))
+            # Two white bands use one frame each, independent of page width.
+            self.assertEqual(requests[0][3][:3],b'\x1b9\x9b')
+            self.assertEqual(requests[-2][3][0],155)
+        self.assertEqual(len(encode(Image.new('1',(480,735),1))),106)
+
     def test_graphics_esc_byte_is_not_control(self):
         im=Image.new('1',(40,7),1)
         for row in [2,3,5,6]:

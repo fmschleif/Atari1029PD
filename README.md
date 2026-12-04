@@ -36,7 +36,7 @@ The installer detects one matching adapter and the regular account invoking `sud
 lp -d Atari1029 -o page-ranges=1 examples/pdf-test.pdf
 ```
 
-Select **Atari1029** in your application's print dialog. Dithering, compact output and portrait orientation are the defaults. Application settings can override orientation. The application's preview can remain in color; conversion happens later in the driver.
+Select **Atari1029** in your application's print dialog. Actual size, black/white rendering, page layout and portrait orientation are the installer defaults. Application settings can override orientation. The application's preview can remain in color; conversion happens later in the driver.
 
 [Installation, updates and removal](docs/INSTALL.md) · [Deutsche Installation](docs/INSTALL.de.md) · [CUPS options](docs/CUPS.md) · [CLI and previews](docs/BILD_UND_PDF.md)
 
@@ -67,3 +67,15 @@ make check PYTHON=/usr/bin/python3
 Tests use simulated SIO and do not print. [Test plan](docs/TESTPLAN.md).
 
 GPL-2.0-or-later. The adapter mode switch is based on Matthias Reichl's AtariSIO utility. Bundled third-party files retain their original licenses. See [NOTICE](NOTICE.md) and [sources](docs/QUELLEN.md).
+
+## Local IPP printing (CUPS 2 / CUPS 3)
+
+The independent IPP Printer Application accepts standard PWG and Apple Raster,
+with native capability reporting, persistent failure gating and a systemd installer.
+It stops after the printed content by default, without feeding the unused A4 tail.
+Simulation is the default; `--execute` explicitly enables the physical printer.
+CUPS 2 desktop filtering and libcups 3.0.3 client/server/raster interoperability
+have been tested. The existing queue remains available.
+
+See [installation and usage](docs/CUPS3.md) or
+[deutsche Kurzanleitung](docs/INSTALL.de.md#ipp-anbindung-fuer-cups-2-und-cups-3).

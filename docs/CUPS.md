@@ -14,10 +14,10 @@ In GIMP and other applications, select Atari1029 in the normal print dialog. Use
 | Option | Default | Effect |
 | --- | --- | --- |
 | `PageSize=A4` or `Letter` | A4 | Target page and page-mode paper advance |
-| `RasterMode=Dither` | Dither | Monochrome point patterns for gray/color input |
-| `RasterMode=Threshold` | — | Fixed black/white threshold, useful for line drawings |
-| `ContentLayout=Compact` | Compact | Remove white outer margins after rasterizing; no full-page advance |
-| `ContentLayout=Page` | — | Keep PDF margins and advance to approximate page length |
+| `RasterMode=Dither` | — | Monochrome point patterns for gray/color input |
+| `RasterMode=Threshold` | Installer default | Fixed black/white threshold, useful for line drawings |
+| `ContentLayout=Compact` | — | Remove white outer margins after rasterizing; no full-page advance |
+| `ContentLayout=Page` | Installer default | Keep PDF margins and advance to approximate page length |
 | `pdftopdfAutoRotate=false` | User default set by installer | Disable automatic rotation in the upstream PDF filter |
 | `orientation-requested=3` | User default set by installer | Portrait; application choices may override it |
 
@@ -26,7 +26,21 @@ lp -d Atari1029 -o RasterMode=Threshold -o page-ranges=1 document.pdf
 lp -d Atari1029 -o ContentLayout=Page document.pdf
 ```
 
-CUPS fits each PDF page into a maximum 180 × 270 mm field before optional cropping. Compact mode skips entirely white pages. It preserves any rotation already present in the PDF. An application can position or resize an image on its PDF page before the driver receives it. Application previews can remain in color because monochrome conversion occurs later.
+The installer selects **Actual size**, **Black and white**, and **Preserve page margins and advance** for documents. In LibreOffice select A4 portrait, one page per sheet, and 100% / original size. The driver preserves physical font size rather than shrinking the entire A4 page. The printer's maximum graphics width is 203.2 mm: the outer approximately 3.4 mm on each A4 side is clipped. Keep text inside normal document margins. A4 paper advance remains approximately 296.33 mm.
+
+For photographs or GIMP images choose **Graphics → Grayscale dots** (`RasterMode=Dither`). For text and line drawings use **Black and white** (`RasterMode=Threshold`). All application output is still graphics at 60 × 63 dpi; small fonts have limited detail. Native printer text is not implemented.
+
+**Document size → Fit page (smaller)** (`DocumentScale=Fit`) retains the older 180 × 270 mm fit behavior when needed. **Actual size (100 percent)** (`DocumentScale=Actual`) is the default. Compact layout removes outer whitespace without enlarging the content; it is intended for individual images, not page alignment. Application previews can remain colored because monochrome conversion occurs later.
+
+To update an existing installation, run the installer again from the updated source (after completing current jobs):
+
+```sh
+make
+sudo /usr/bin/python3 tools/install_cups.py --install --desktop-user "$USER"
+lpoptions -p Atari1029 -o DocumentScale=Actual -o RasterMode=Threshold -o ContentLayout=Page -o scaling=100 -o number-up=1
+```
+
+Reopen the print dialog. These defaults apply to subsequent jobs; no test job is submitted by installation.
 
 The installer sets the orientation defaults for its selected desktop user. For another account:
 
@@ -35,6 +49,25 @@ lpoptions -p Atari1029 -o pdftopdfAutoRotate=false -o orientation-requested=3
 ```
 
 Reopen the application's print dialog after changing these defaults. In GIMP, check portrait and keep image width/height linked when changing the print size.
+
+## Fonts and text readability
+
+The CUPS driver renders LibreOffice text as graphics at **60 × 63 dpi**, rather
+than using the printer's built-in characters. At 12 pt the full font em height
+occupies only about ten vertical dots; visible letters occupy fewer. Thin
+strokes, serifs and narrow gaps can disappear or merge. Actual-size printing
+fixes page scaling but does not increase resolution.
+
+Try **DejaVu Sans or Liberation Sans at 12–14 pt** as a starting point. Bold may
+help thin strokes, but can also close narrow gaps. Increase the size further if
+necessary. These are starting suggestions, not guaranteed results for every font.
+Use **Black and white**, **Actual size (100 percent)** and one page per sheet
+for text. Grayscale dithering is intended for photographs and gray tones and can
+make letter edges ragged.
+
+A CUPS mode using the built-in printer characters is not implemented. It could
+suit plain text, but would not preserve arbitrary application fonts or exact
+LibreOffice layout.
 
 ## Page alignment
 

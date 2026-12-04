@@ -54,3 +54,10 @@
 *ContentLayout Compact/Content only - no page feed: ""
 *ContentLayout Page/Preserve page margins and advance: ""
 *CloseUI: *ContentLayout
+
+*OpenUI *DocumentScale/Document size: PickOne
+*OrderDependency: 25 AnySetup *DocumentScale
+*DefaultDocumentScale: Actual
+*DocumentScale Actual/Actual size (100 percent): ""
+*DocumentScale Fit/Fit page (smaller): ""
+*CloseUI: *DocumentScale

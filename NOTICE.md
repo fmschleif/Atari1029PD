@@ -7,3 +7,7 @@ The Lotharek mode switch in `tools/lotharek-switch.c` is derived from AtariSIO's
 `vendor/libftdi/include/ftdi.h` is a libftdi header with its upstream LGPL notices. `vendor/libftdi/COPYRIGHT` and `vendor/libftdi/LICENSE` include its attribution and license. Runtime libraries are supplied by the operating system, not bundled as binaries.
 
 Atari and Lotharek names identify compatible hardware. This project is independent and is not an official product of those vendors.
+
+The raster input binding uses the system OpenPrinting CUPS public raster API.
+Its version-2 header layout is described in the official cups/raster.h. No CUPS
+library binary is bundled. See https://github.com/OpenPrinting/libcups.

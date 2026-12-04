@@ -12,8 +12,12 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libftdi1-2 libusb-1.0-0-dev python3-pil python3-serial poppler-utils cups cups-client cups-filters cups-filters-core-drivers acl
+          sudo apt-get install -y build-essential pkg-config libftdi1-2 libusb-1.0-0-dev python3-pil python3-serial poppler-utils cups cups-client cups-filters cups-filters-core-drivers cups-ipp-utils avahi-daemon acl
       - name: Build and unit tests
         run: make check PYTHON=/usr/bin/python3
       - name: CUPS filter chain with simulated printer
         run: /usr/bin/python3 tools/test_cups_pipeline.py
+      - name: IPP capabilities and driverless raster pipeline (simulated printer)
+        run: |
+          sudo systemctl start avahi-daemon
+          /usr/bin/python3 tools/test_ipp_app.py
