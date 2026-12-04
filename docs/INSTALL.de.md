@@ -158,16 +158,54 @@ Ein CUPS-Modus mit den eingebauten Druckerzeichen ist derzeit nicht implementier
 Er koennte fuer einfachen Text geeigneter sein, wuerde aber beliebige
 LibreOffice-Schriftarten und das genaue Dokumentlayout nicht erhalten.
 
-## Experimentelle IPP-Anbindung als Vorbereitung fuer CUPS 3
+## IPP-Anbindung fuer CUPS 2 und CUPS 3
 
-Die separate IPP-Variante wurde am 04.12.2026 mit echtem Atari 1029 und
-Lotharek-Adapter erfolgreich vom Projektanwender getestet. Standardmaessig
-bleibt sie eine Simulation; nur `--execute` aktiviert den Drucker.
-Die bestehende CUPS-2-Warteschlange bleibt erhalten.
+Die separate IPP-Printer-Application ist ohne PPD im Dienst nutzbar und verarbeitet
+PWG- und Apple-Raster. Getestet sind die CUPS-2-Desktop-Filterkette sowie Client,
+Server und Rasterbibliothek aus libcups 3.0.3. Ein Austausch des installierten
+CUPS ist nicht erforderlich. Die alte Warteschlange bleibt erhalten.
 
-Dies ist noch keine Freigabe fuer einen regulaeren CUPS-3-Betrieb: Ein echter
-CUPS-3-Aufbau, PWG/Apple-Rasterdaten, die vollstaendige Abstimmung der gemeldeten
-Druckerfaehigkeiten und Hardwaretests fuer Abbruch/Wiederanlauf stehen aus.
-Derzeit nur fuer bewusst gesendete A4-PDF-Testauftraege verwenden, nicht als
-allgemeinen Desktop-Standarddrucker. Anleitung und aktueller Pruefstand:
-[CUPS3.md](CUPS3.md).
+Laufende Druckauftraege abschliessen und eine eventuell noch laufende
+`printer_app.py`-Sitzung mit Strg+C beenden. Dann:
+
+```sh
+sudo apt install cups-ipp-utils cups-client cups-filters avahi-daemon
+make
+sudo /usr/bin/python3 tools/install_ipp.py --install --execute
+```
+
+Ohne `--execute` wird ein reiner Simulationsdienst installiert. Nach der
+Hardwareinstallation den USB-Adapter neu verbinden. Die Installation sendet
+keinen Druckauftrag. Dienst und Protokolle pruefen:
+
+```sh
+systemctl status atari1029pd-ipp
+sudo journalctl -u atari1029pd-ipp -n 50 --no-pager
+```
+
+Die zusaetzliche Desktop-Warteschlange einrichten:
+
+```sh
+sudo lpadmin -p Atari1029-IPP -E \
+  -v ipp://localhost:8631/ipp/print -m everywhere \
+  -o printer-is-shared=false -o printer-error-policy=stop-printer
+lpoptions -p Atari1029-IPP -o media=iso_a4_210x297mm \
+  -o sides=one-sided -o number-up=1 -o print-scaling=none
+```
+
+Danach **Atari1029-IPP** in LibreOffice/GIMP auswaehlen: A4 Hochformat,
+eine Seite pro Blatt, eine Kopie, Originalgroesse. Der Dienst laeuft im
+Hintergrund; ein Terminal muss nicht offen bleiben. Die Druckqualitaet bleibt
+auf die native Grafikaufloesung von 60 × 63 dpi begrenzt.
+
+Ein PDF-Test ohne Desktop-Warteschlange (druckt bei aktivem Hardwaredienst):
+
+```sh
+/usr/bin/python3 tools/ipp_submit.py examples/pdf-test.pdf --pages 1
+```
+
+Bei einem Fehler keine automatische Wiederholung: Papier und Protokolle pruefen,
+unbeabsichtigte Auftraege abbrechen und erst danach die Fehlersperre aufheben.
+Die vollstaendige Anleitung mit Dienststeuerung, Wiederanlauf, Deinstallation,
+Grenzen und Tests steht in [CUPS3.md](CUPS3.md). Der komplette CUPS-3-Desktop
+wurde nicht getestet; die libcups-3-Protokoll- und Rasteranbindung dagegen schon.

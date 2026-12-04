@@ -1,118 +1,194 @@
-# Experimental PPD-free IPP bridge
+# Local IPP Printer Application
 
-This development prototype exposes Atari1029PD as a local PDF/IPP service using
-OpenPrinting's `ippeveprinter`. It reuses the tested raster encoder and SIO
-transport without a PPD or a CUPS backend in this path. The existing Atari1029
-CUPS 2 queue is independent and is not modified.
+Atari1029PD exposes the Atari 1029 through a local, PPD-free IPP service. Desktop
+printing uses standard PWG Raster or Apple Raster, then the existing raster
+encoder and SIO transport. The service works with CUPS 2 tooling and with the
+libcups 3 tools; replacing the installed CUPS scheduler is not required.
+The existing `Atari1029` CUPS 2 queue remains independent.
 
-This is preparation for CUPS 3, **not a tested CUPS 3 installation or a complete
-IPP Everywhere implementation**. Only A4 portrait PDF, one copy, one-sided output
-is currently handled. PWG/Apple raster, automatic format conversion, page ranges,
-media-col, landscape requests and service installation are not implemented.
-Unsupported job options are rejected rather than silently ignored. Some generic
-capabilities advertised by ippeveprinter are broader than this prototype's actual
-capabilities; use the explicit PDF tests below. Do not select this prototype as
-your regular desktop printer yet.
+## Install the service
 
-## Requirements and hardware-free test
-
-Use the normal project dependencies plus `cups-ipp-utils` (Debian/Ubuntu).
-No replacement of the installed CUPS daemon is needed.
+Debian/Ubuntu prerequisites, in addition to the normal project dependencies:
 
 ```sh
-/usr/bin/python3 tools/test_ipp_app.py
+sudo apt install cups-ipp-utils cups-client cups-filters avahi-daemon
+make
 ```
 
-This starts a temporary local server, submits the example PDF using `ipptool`,
-requires the IPP job state to become completed, and verifies a mock SIO report.
-It also checks that the listener is loopback-only. No USB device is opened and
-no print job is sent to the installed Atari1029 queue.
+Finish current jobs and stop any foreground `printer_app.py` session first.
+Install a service that defaults to **simulation**:
 
-## Run manually
+```sh
+sudo /usr/bin/python3 tools/install_ipp.py --install
+```
+
+For actual printing, use this command instead:
+
+```sh
+sudo /usr/bin/python3 tools/install_ipp.py --install --execute
+```
+
+The hardware installation selects exactly one Lotharek adapter, or accepts
+`--serial YOUR_SERIAL`. Reconnect USB after installation so udev applies the
+new permissions. The 1029 must be directly connected to this adapter; no other
+SIO host or competing printer emulation may share the bus.
+
+The installer deploys root-owned code to `/opt/Atari1029PD-IPP`, a systemd service
+running as `lp`, exact-adapter udev permissions in hardware mode, and a shared
+adapter lock. State is private under `/var/lib/atari1029pd-ipp`. It does not
+change existing CUPS queues and does not submit a print job.
+The endpoint is **`ipp://localhost:8631/ipp/print`**, accessible only locally.
+It is not advertised on the network. Other local users can submit jobs, so use
+it on a trusted local machine. `--port` can select another port.
+
+```sh
+systemctl status atari1029pd-ipp
+sudo journalctl -u atari1029pd-ipp -n 50 --no-pager
+```
+
+To update or change simulation/hardware mode, finish jobs, stop the service with
+`sudo systemctl stop atari1029pd-ipp`, then run the installer again. A running
+service or an unresolved transmission failure blocks installation.
+
+## Add a desktop queue
+
+For the installed CUPS 2 desktop environment:
+
+```sh
+sudo lpadmin -p Atari1029-IPP -E \
+  -v ipp://localhost:8631/ipp/print -m everywhere \
+  -o printer-is-shared=false -o printer-error-policy=stop-printer
+lpoptions -p Atari1029-IPP -o media=iso_a4_210x297mm \
+  -o sides=one-sided -o number-up=1 -o print-scaling=none
+```
+
+Select **Atari1029-IPP** in LibreOffice/GIMP. Use A4 portrait, one page per sheet,
+100% / actual size, one copy. CUPS 2 may internally generate a driverless PPD;
+the Printer Application itself reads no PPD and uses no legacy CUPS filter or
+backend. On a CUPS 3 desktop add the same local IPP URI using that desktop's
+printer setup. The complete CUPS 3 desktop/scheduler has not been tested here;
+libcups 3 client/server/raster interoperability has been tested separately.
+
+Text is still graphics at **60 × 63 dpi**. Prefer simple sans-serif fonts,
+12–14 pt or larger and black/white output. See [text and font guidance](CUPS.md#fonts-and-text-readability).
+A4 graphics width is limited to 203.2 mm; normal document margins prevent clipping.
+Paper must be aligned manually; full-page advance is approximately 296.33 mm.
+
+The service defaults to threshold black/white rendering. For gray images, use
+`--raster Dither` when installing or starting a foreground session. To change an
+installed service, finish jobs, stop it, and rerun the installer with the same
+hardware/simulation selection and the desired `--raster` option.
+
+## PDF test without a desktop queue
+
+With paper ready and the service in hardware mode, this **submits a print job**:
+
+```sh
+/usr/bin/python3 tools/ipp_submit.py examples/pdf-test.pdf
+```
+
+The helper renders PDF pages at physical printer resolution and submits standard
+PWG Raster once. `--pages 1` selects a page; `--uri` selects another endpoint.
+`--raster-only output.pwg` only creates a raster file and submits nothing.
+Submission success is not confirmation of completed physical printing: check the
+service's job result and paper. No automatic retry is performed by the helper.
+The example contains two small PDF pages; actual-size output preserves their
+size rather than enlarging them to A4.
+
+## Foreground use and tests
 
 ```sh
 /usr/bin/python3 tools/printer_app.py
-```
-
-Default: **simulation**, `ipp://localhost:8631/ipp/print`, private state under
-`logs/ipp-mock`. DNS-SD advertisement is disabled. Ctrl-C stops the service.
-In a second terminal:
-
-```sh
-ipptool -T 60 -t -f examples/pdf-test.pdf \
-  ipp://localhost:8631/ipp/print \
-  /usr/share/cups/ipptool/print-job-and-wait.test
-```
-
-Check that the reported state is **completed**, not aborted. Preview and exact
-raster PNGs, request plans, result files and simulated transport logs are in
-`logs/ipp-mock/jobs/<unique-job>/`. They contain document content; do not publish
-these directories. The two-page example has a small PDF page size; Actual size
-preserves that size instead of enlarging it to A4.
-
-## Explicit physical printing
-
-Build the mode switch (`make`) and use the previously configured USB permissions.
-Finish existing jobs and stop the mock service first. Ready the 1029 and paper.
-The direct SIO bus must contain no other host or competing printer emulation.
-
-```sh
+# Explicit physical printing instead:
 /usr/bin/python3 tools/printer_app.py --execute
 ```
 
-This selects exactly one Lotharek adapter, or accepts `--serial YOUR_SERIAL`.
-The service stays in the foreground. Submit one PDF with the ipptool command
-above. Physical printing is enabled for every accepted job during this session;
-there is no per-job confirmation. Hardware state/logs default to
-`logs/ipp-hardware`. Choose `--raster Dither` at startup for gray images; the
-default is Threshold for text. Font and scaling guidance: [CUPS.md](CUPS.md).
+Default is simulation. State is `logs/ipp-mock` or `logs/ipp-hardware`; Ctrl-C stops
+the session. Do not run a foreground session and the installed service on the
+same port. `--server /path/to/ippeveprinter` selects independently built libcups
+3 tools. The raster reader auto-detects libcups 3 or CUPS 2; no scheduler is used
+for decoding. `ATARI1029PD_CUPS_LIBRARY` can select an explicit library for tests.
 
-A failed/interrupted transmission leaves `failure.json` and blocks subsequent
-jobs. No job is automatically replayed. Stop the service, inspect/realign paper,
-then deliberately clear the gate:
+Hardware-free checks:
 
 ```sh
-/usr/bin/python3 tools/printer_app.py --execute --clear-failure
+make check PYTHON=/usr/bin/python3
+/usr/bin/python3 tools/test_cups_pipeline.py
+/usr/bin/python3 tools/test_ipp_app.py
 ```
 
-Restart and submit a NEW job only if appropriate. Clearing the gate sends no
-printer request. Jobs rejected before transmission do not create the gate.
-The hardware transport uses the same adapter lock as the existing CLI/CUPS queue,
-but avoid using both queues concurrently, especially between pages.
+The IPP integration test checks native capabilities, CUPS desktop PDF-to-PWG
+conversion with a generated driverless client configuration, Apple Raster,
+completed jobs, rejection of multiple copies without SIO, and loopback binding.
+No USB device is opened. `--ipptool` and `--server` select separately built
+libcups 3 tools for the same test. Unit tests cover truncated raster, pixel
+polarity, page ranges, media collections, staging, failed jobs, SIGTERM and
+SIGKILL with persistent failure gating.
 
-## Scope and next steps
+## Errors, recovery and logs
 
-Verified on the installed CUPS 2 tooling: real IPP request/response, PDF conversion,
-mock SIO completion, loopback listener and failure gating. On 2026-12-04 the
-project user also reported successful physical printing of the example through
-the new IPP service with the Lotharek adapter and Atari 1029. This is a manual
-user-reported hardware result, not an automated hardware test or a general
-compatibility certification. No private device identifiers or document logs
-are published.
+A failed/interrupted transmission leaves `failure.json` and blocks all later
+jobs. The gate is written durably before any SIO command. The service does not
+automatically replay a request, and the installed unit does not automatically
+restart. Invalid documents/options rejected before transmission do not create
+the gate. Some unsupported options are rejected when the job is processed,
+rather than during IPP Validate-Job.
 
-A CUPS 3 client/server deployment still needs separate testing. A production
-Printer Application needs accurate capabilities, required raster formats,
-cancellation/recovery validation and service packaging, potentially using PAPPL.
+After an error: stop the service, inspect/realign paper, cancel pending jobs in
+`Atari1029-IPP` and clear the gate deliberately. For the installed service:
 
-Protocol integration follows the official
-[ippeveprinter documentation](https://openprinting.github.io/cups/doc/man-ippeveprinter.html).
-See also [OpenPrinting's driver transition](https://openprinting.github.io/cups/drivers.html)
-and [PAPPL](https://www.msweet.org/pappl/).
+```sh
+sudo systemctl stop atari1029pd-ipp
+lpstat -o Atari1029-IPP
+# Cancel each unwanted job: cancel Atari1029-IPP-JOBNUMBER
+sudo /usr/bin/python3 /opt/Atari1029PD-IPP/tools/printer_app.py \
+  --state-dir /var/lib/atari1029pd-ipp --clear-failure
+sudo systemctl start atari1029pd-ipp
+# If the desktop queue was stopped, after canceling unwanted jobs:
+sudo cupsenable Atari1029-IPP
+```
 
-## Readiness checklist
+Clearing the gate sends nothing. Submit a NEW job only after deciding a reprint
+is appropriate. Do not use both the legacy and IPP queues concurrently; the
+shared adapter lock prevents simultaneous transmission but cannot align paper
+for you. If an IPP response is lost, check logs/paper before resubmitting.
 
-| Area | Current evidence / remaining work |
-| --- | --- |
-| Existing CUPS 2 queue | Separate path; retained and regression-tested |
-| PDF/IPP to physical 1029 | Example print manually confirmed by project user, 2026-12-04 |
-| Default hardware access | Disabled; callback tested with `mock=True` |
-| Failure recovery | Gate unit-tested; actual cancellation during printing and restart recovery still need hardware tests |
-| Client capabilities | Generic server capabilities exceed implemented options; must be constrained before normal desktop use |
-| Driverless raster input | PWG/Apple raster not implemented; PDF only |
-| CUPS 3 | No CUPS 3 deployment tested |
-| Installation and lifecycle | Foreground prototype; no autostart, packaged service or unattended operation |
-| Spool lifecycle | Private state directory; previews/plans remain until manually removed after jobs finish |
+Each `jobs/<unique-id>/` contains previews, exact raster, request plan, result and
+transport logs. These include document contents; do not publish them. Completed
+job directories can be removed manually after the service is stopped. Keep
+failed-job logs until the print outcome has been resolved. Files are not
+silently pruned.
 
-Do not replace the existing queue or enable unattended printing yet. The next
-implementation milestone is accurate IPP capability reporting and compatible
-raster input, followed by cancellation/recovery and desktop-client testing.
+## Remove
+
+Finish/cancel jobs, inspect paper and stop the service first:
+
+```sh
+sudo systemctl stop atari1029pd-ipp
+sudo /usr/bin/python3 tools/install_ipp.py --uninstall
+# Remove the separate desktop queue only if no longer needed:
+sudo lpadmin -x Atari1029-IPP
+```
+
+Runtime, unit and IPP-specific udev rule are removed. State/logs, shared locks and
+other CUPS queues are retained. Adapter permissions already applied last until
+USB reconnect.
+
+## Supported scope and verification
+
+A4 portrait, one copy, one-sided, actual size; PWG gray 1/8-bit and Apple gray
+8-bit. Page ranges and standard A4 media collections are handled. Color input
+must be converted to monochrome by the client. Unsupported raster layouts,
+oversized/truncated jobs, duplex and extra copies are rejected before SIO.
+Input limit: 64 MiB, 50 pages, 128 million decoded pixels per job.
+
+Physical SIO/1029 printing was confirmed by the project user, including the first
+IPP prototype, on 2026-12-04. Automated protocol/raster tests use simulated SIO.
+The local integration matrix includes CUPS 2.4.7 and separately built **libcups
+3.0.3** client, server and raster library; the installed system CUPS was unchanged.
+This is not an IPP Everywhere/AirPrint certification or a hardware test of every
+cancellation/power-loss scenario. The service intentionally runs locally.
+
+References: [OpenPrinting ippeveprinter](https://openprinting.github.io/cups/doc/man-ippeveprinter.html),
+[libcups 3](https://github.com/OpenPrinting/libcups),
+[OpenPrinting driver transition](https://openprinting.github.io/cups/drivers.html).

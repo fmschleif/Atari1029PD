@@ -60,6 +60,7 @@ def document_bitmap(path,page,max_height,method):
         # Center the printable 8-inch window; preserve physical character size.
         left=max(0,(gray.width-MAX_WIDTH)//2)
         gray=gray.crop((left,0,min(gray.width,left+MAX_WIDTH),min(gray.height,max_height)))
+        if method=='gray':return gray
         if method=='dither':return gray.convert('1',dither=Image.Dither.FLOYDSTEINBERG)
         return gray.point(lambda v:255 if v>=160 else 0,mode='1')
 

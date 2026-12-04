@@ -31,7 +31,7 @@ def interrupted(signum,frame):
     raise KeyboardInterrupt('CUPS-Auftrag abgebrochen; Papier vor Neustart pruefen')
 
 
-def make_job(pdf,opts,directory):
+def make_job(pdf,opts,directory,page_ranges=None):
     info=subprocess.run(['pdfinfo',str(pdf)],capture_output=True,text=True,timeout=30)
     match=re.search(r'^Pages:\s+(\d+)',info.stdout,re.M)
     if info.returncode or not match:raise ValueError('PDF-Seitenzahl nicht lesbar: '+info.stderr.strip())
@@ -44,7 +44,8 @@ def make_job(pdf,opts,directory):
     method='threshold' if opts.get('RasterMode','Dither')=='Threshold' else 'dither'
     compact=opts.get('ContentLayout','Compact')!='Page'
     requests=[(83,0x4e,1,b'')];pages=[]
-    for page in range(1,count+1):
+    from .ipp_documents import page_selection
+    for page in page_selection(page_ranges,count):
         if opts.get('DocumentScale','Actual')=='Fit':
             bitmap=convert(load_source(pdf,page,True),180,min(270,pitch-20),method)
         else:
