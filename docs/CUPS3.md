@@ -34,11 +34,13 @@ new permissions. The 1029 must be directly connected to this adapter; no other
 SIO host or competing printer emulation may share the bus.
 
 The installer deploys root-owned code to `/opt/Atari1029PD-IPP`, a systemd service
-running as `lp`, exact-adapter udev permissions in hardware mode, and a shared
+running as `lp` with a private writable temporary directory, exact-adapter udev permissions in hardware mode, and a shared
 adapter lock. State is private under `/var/lib/atari1029pd-ipp`. It does not
 change existing CUPS queues and does not submit a print job.
 The endpoint is **`ipp://localhost:8631/ipp/print`**, accessible only locally.
-It is not advertised on the network. Other local users can submit jobs, so use
+TLS certificates and keys are stored in the private `keys/` directory inside
+the service state directory, which remains writable under systemd protection.
+Do not share these private keys. It is not advertised on the network. Other local users can submit jobs, so use
 it on a trusted local machine. `--port` can select another port.
 
 ```sh
@@ -65,8 +67,8 @@ lpoptions -p Atari1029-IPP -o media=iso_a4_210x297mm \
 Select **Atari1029-IPP** in LibreOffice/GIMP. Use A4 portrait, one page per sheet,
 100% / actual size, one copy. CUPS 2 may internally generate a driverless PPD;
 the Printer Application itself reads no PPD and uses no legacy CUPS filter or
-backend. On a CUPS 3 desktop add the same local IPP URI using that desktop's
-printer setup. The complete CUPS 3 desktop/scheduler has not been tested here;
+backend. On a CUPS 3 desktop add **`ipps://localhost:8631/ipp/print`** using that desktop's
+printer setup; direct TLS/IPPS is included in the libcups 3 tests. The complete CUPS 3 desktop/scheduler has not been tested here;
 libcups 3 client/server/raster interoperability has been tested separately.
 
 Text is still graphics at **60 × 63 dpi**. Prefer simple sans-serif fonts,
@@ -125,8 +127,9 @@ make check PYTHON=/usr/bin/python3
 /usr/bin/python3 tools/test_ipp_app.py
 ```
 
-The IPP integration test checks native capabilities, CUPS desktop PDF-to-PWG
-conversion with a generated driverless client configuration, Apple Raster,
+The IPP integration test checks native capabilities over IPP and direct TLS/IPPS,
+CUPS desktop PDF-to-PWG
+conversion with a generated driverless client configuration, Apple Raster (including the RGB output of the CUPS core everywhere queue),
 completed jobs, rejection of multiple copies without SIO, and loopback binding.
 No USB device is opened. `--ipptool` and `--server` select separately built
 libcups 3 tools for the same test. Unit tests cover truncated raster, pixel
@@ -188,20 +191,21 @@ USB reconnect.
 ## Supported scope and verification
 
 A4 portrait, one copy, one-sided, actual size; PWG gray 1/8-bit and Apple gray
-8-bit. Page ranges and standard A4 media collections are handled. Color input
-must be converted to monochrome by the client. Unsupported raster layouts,
+8-bit, plus 8-bit RGB raster converted to monochrome. Page ranges and standard A4 media collections are handled. RGB raster from desktop clients is accepted and converted to grayscale before
+thresholding/dithering; physical output remains monochrome. Unsupported raster layouts,
 oversized/truncated jobs, duplex and extra copies are rejected before SIO.
 Input limit: 64 MiB, 50 pages, 128 million decoded pixels per job.
 
-Physical IPP/PWG printing on the Atari 1029 was verified on 2026-12-04: the
-compact example completed with 202 confirmed SIO transactions and IPP job state
-`completed`, without a full-page advance; the project user confirmed correct stopping on paper.
-Its earlier full-canvas version used
-1,369 transactions. The temporary hardware test service was stopped afterward.
-Automated protocol/raster tests otherwise use simulated SIO.
+Physical printing was verified on the Atari 1029 on 2026-12-04: a compact IPP/PWG
+example completed with 202 confirmed SIO transactions, and the user confirmed
+correct stopping after the content. The installed systemd service running as
+`lp` was also verified through the normal `Atari1029-IPP` desktop queue: the short
+PDF test completed and its paper output was confirmed by the user. Automated
+protocol/raster tests otherwise use simulated SIO.
 The local integration matrix includes CUPS 2.4.7 and separately built **libcups
 3.0.3** client, server and raster library; the installed system CUPS was unchanged.
-This is not an IPP Everywhere/AirPrint certification or a hardware test of every
+The libcups 3 TLS test uses direct IPPS; its HTTP Upgrade path is not a verified
+compatibility claim. This is not an IPP Everywhere/AirPrint certification or a hardware test of every
 cancellation/power-loss scenario. The service intentionally runs locally.
 
 References: [OpenPrinting ippeveprinter](https://openprinting.github.io/cups/doc/man-ippeveprinter.html),

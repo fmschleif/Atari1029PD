@@ -11,3 +11,7 @@ Atari and Lotharek names identify compatible hardware. This project is independe
 The raster input binding uses the system OpenPrinting CUPS public raster API.
 Its version-2 header layout is described in the official cups/raster.h. No CUPS
 library binary is bundled. See https://github.com/OpenPrinting/libcups.
+
+The CUPS-everywhere regression PPD under tests/fixtures is generated configuration
+from CUPS 2.4.7 for the project IPP capabilities; it contains no device serial or
+user print data and is used only to reproduce client raster conversion.
