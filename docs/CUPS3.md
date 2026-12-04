@@ -83,8 +83,14 @@ but avoid using both queues concurrently, especially between pages.
 ## Scope and next steps
 
 Verified on the installed CUPS 2 tooling: real IPP request/response, PDF conversion,
-mock SIO completion, loopback listener and failure gating. Physical IPP printing
-and a CUPS 3 client/server deployment still need separate testing. A production
+mock SIO completion, loopback listener and failure gating. On 2026-12-04 the
+project user also reported successful physical printing of the example through
+the new IPP service with the Lotharek adapter and Atari 1029. This is a manual
+user-reported hardware result, not an automated hardware test or a general
+compatibility certification. No private device identifiers or document logs
+are published.
+
+A CUPS 3 client/server deployment still needs separate testing. A production
 Printer Application needs accurate capabilities, required raster formats,
 cancellation/recovery validation and service packaging, potentially using PAPPL.
 
@@ -92,3 +98,21 @@ Protocol integration follows the official
 [ippeveprinter documentation](https://openprinting.github.io/cups/doc/man-ippeveprinter.html).
 See also [OpenPrinting's driver transition](https://openprinting.github.io/cups/drivers.html)
 and [PAPPL](https://www.msweet.org/pappl/).
+
+## Readiness checklist
+
+| Area | Current evidence / remaining work |
+| --- | --- |
+| Existing CUPS 2 queue | Separate path; retained and regression-tested |
+| PDF/IPP to physical 1029 | Example print manually confirmed by project user, 2026-12-04 |
+| Default hardware access | Disabled; callback tested with `mock=True` |
+| Failure recovery | Gate unit-tested; actual cancellation during printing and restart recovery still need hardware tests |
+| Client capabilities | Generic server capabilities exceed implemented options; must be constrained before normal desktop use |
+| Driverless raster input | PWG/Apple raster not implemented; PDF only |
+| CUPS 3 | No CUPS 3 deployment tested |
+| Installation and lifecycle | Foreground prototype; no autostart, packaged service or unattended operation |
+| Spool lifecycle | Private state directory; previews/plans remain until manually removed after jobs finish |
+
+Do not replace the existing queue or enable unattended printing yet. The next
+implementation milestone is accurate IPP capability reporting and compatible
+raster input, followed by cancellation/recovery and desktop-client testing.

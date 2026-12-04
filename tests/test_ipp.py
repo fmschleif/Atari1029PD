@@ -18,6 +18,7 @@ class IppTests(unittest.TestCase):
             env=dict(ATARI1029PD_IPP_STATE=td,CONTENT_TYPE='application/pdf');env.update(extra or {})
             with patch.dict(os.environ,env,clear=True),patch('atari1029pd.ipp_app.make_job',return_value={}),patch('atari1029pd.ipp_app.run_job',return_value=result) as send:
                 code=job_main([str(ROOT/'examples/pdf-test.pdf')])
+                if send.called:self.assertTrue(send.call_args.kwargs['mock'])
             return code,send.call_count,(state/'failure.json').exists()
     def test_mock_success(self):self.assertEqual(self.run_case(),(0,1,False))
     def test_bad_options_never_transmit(self):

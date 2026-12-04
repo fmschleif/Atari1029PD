@@ -157,3 +157,17 @@ Graustufen gedacht und kann Schriftkanten ausfransen lassen.
 Ein CUPS-Modus mit den eingebauten Druckerzeichen ist derzeit nicht implementiert.
 Er koennte fuer einfachen Text geeigneter sein, wuerde aber beliebige
 LibreOffice-Schriftarten und das genaue Dokumentlayout nicht erhalten.
+
+## Experimentelle IPP-Anbindung als Vorbereitung fuer CUPS 3
+
+Die separate IPP-Variante wurde am 04.12.2026 mit echtem Atari 1029 und
+Lotharek-Adapter erfolgreich vom Projektanwender getestet. Standardmaessig
+bleibt sie eine Simulation; nur `--execute` aktiviert den Drucker.
+Die bestehende CUPS-2-Warteschlange bleibt erhalten.
+
+Dies ist noch keine Freigabe fuer einen regulaeren CUPS-3-Betrieb: Ein echter
+CUPS-3-Aufbau, PWG/Apple-Rasterdaten, die vollstaendige Abstimmung der gemeldeten
+Druckerfaehigkeiten und Hardwaretests fuer Abbruch/Wiederanlauf stehen aus.
+Derzeit nur fuer bewusst gesendete A4-PDF-Testauftraege verwenden, nicht als
+allgemeinen Desktop-Standarddrucker. Anleitung und aktueller Pruefstand:
+[CUPS3.md](CUPS3.md).
