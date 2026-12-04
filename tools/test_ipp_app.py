@@ -53,6 +53,9 @@ EXPECT pwg-raster-document-type-supported WITH-VALUE sgray_8
 }
 """)
                 subprocess.run([args.ipptool,'-T','30','-t',f'ipp://localhost:{port}/ipp/print',str(attrs)],check=True)
+                subprocess.run([args.ipptool,'-S','-T','30','-t',f'ipp://localhost:{port}/ipp/print',str(attrs)],check=True)
+                assert (state/'keys').is_dir()
+                assert list((state/'keys').glob('*.key'))
                 ppd=subprocess.run(['driverless',f'ipp://localhost:{port}/ipp/print'],capture_output=True,timeout=30)
                 if ppd.returncode:raise RuntimeError(ppd.stderr.decode())
                 ppdpath=Path(td)/'driverless.ppd';ppdpath.write_bytes(ppd.stdout)
@@ -86,13 +89,23 @@ EXPECT pwg-raster-document-type-supported WITH-VALUE sgray_8
                 write_pages(apple,[(Image.new('L',(120,120),255),300,300)],apple=True)
                 apple_result=subprocess.run([args.ipptool,'-T','30','-t','-d','filetype=image/urf','-f',str(apple),f'ipp://localhost:{port}/ipp/print',str(test)],capture_output=True,text=True,timeout=45)
                 if apple_result.returncode:raise RuntimeError(apple_result.stdout+apple_result.stderr)
+                # The core CUPS -m everywhere PPD differs from the driverless tool:
+                # on the tested desktop it produces 24-bit RGB even in Gray mode.
+                core_urf=Path(td)/'cups-core.urf'
+                with core_urf.open('wb') as output:
+                    core=subprocess.run(['cupsfilter','-p',str(ROOT/'tests/fixtures/cups-everywhere-gray-urf.ppd'),
+                        '-i','application/pdf','-m','image/urf','-o','media=iso_a4_210x297mm',
+                        str(ROOT/'examples/pdf-test.pdf')],stdout=output,stderr=subprocess.PIPE,timeout=60)
+                if core.returncode:raise RuntimeError(core.stderr.decode())
+                core_result=subprocess.run([args.ipptool,'-T','30','-t','-d','filetype=image/urf','-f',str(core_urf),f'ipp://localhost:{port}/ipp/print',str(test)],capture_output=True,text=True,timeout=45)
+                if core_result.returncode:raise RuntimeError(core_result.stdout+core_result.stderr)
                 # Reject invalid copies as an aborted job, without any transmission.
                 bad=Path(td)/'bad.test'
                 bad.write_text(template.replace('ATTR integer copies 1','ATTR integer copies 2').replace('EXPECT job-state WITH-VALUE 9','EXPECT job-state WITH-VALUE 8'))
                 rejected=subprocess.run([args.ipptool,'-T','30','-t','-d','filetype=image/pwg-raster','-f',str(pwg),f'ipp://localhost:{port}/ipp/print',str(bad)],capture_output=True,text=True,timeout=45)
                 if rejected.returncode:raise RuntimeError(rejected.stdout+rejected.stderr)
                 assert not (state/'failure.json').exists()
-                assert len(list(state.glob('jobs/*/transport/*/summary.json')))==2
+                assert len(list(state.glob('jobs/*/transport/*/summary.json')))==3
                 print('PASS: native capabilities; desktop driverless PDF/PWG; Apple Raster; bad-copy rejection; simulated SIO only.')
 
             except BaseException:

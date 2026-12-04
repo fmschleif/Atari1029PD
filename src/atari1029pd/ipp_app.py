@@ -95,8 +95,9 @@ def main(argv=None):
         serial=select_adapter(discover(),serial=args.serial).serial if args.execute else 'SIMULATED'
         (state/'config.json').write_text(json.dumps(dict(execute=args.execute,serial=serial,raster=args.raster,layout=args.layout))+'\n')
         spool=state/'spool';spool.mkdir(exist_ok=True)
+        keys=state/'keys';keys.mkdir(exist_ok=True,mode=0o700)
         env=dict(os.environ,ATARI1029PD_IPP_STATE=str(state))
-        command=[server,'-n','localhost','-p',str(args.port),'-r','off','--no-web-forms',
+        command=[server,'-K',str(keys),'-n','localhost','-p',str(args.port),'-r','off','--no-web-forms',
                  '-a',str(ROOT/'config/ipp-printer.conf'),
                  '-d',str(spool),'-c',str(ROOT/'tools/ipp_job.py'),'Atari1029PD '+('USB' if args.execute else 'MOCK')]
         print(f"{'HARDWARE' if args.execute else 'SIMULATION'}: ipp://localhost:{args.port}/ipp/print\nLogs: {state}",flush=True)

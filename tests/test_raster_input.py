@@ -58,3 +58,12 @@ class RasterInputTests(unittest.TestCase):
             self.assertTrue(job['pages'][1]['blank'])
             self.assertEqual(job['pages'][1]['paper_advance_mm'],0)
             self.assertLess(len(job['requests']),20)
+
+    def test_rgb_raster_is_converted_to_monochrome_luminance(self):
+        image=Image.new('RGB',(120,126),'white')
+        image.putpixel((0,0),(255,0,0));image.putpixel((1,0),(0,255,0));image.putpixel((2,0),(0,0,255))
+        with tempfile.TemporaryDirectory() as td:
+            for apple in (False,True):
+                path=Path(td)/'rgb';write_pages(path,[(image,300,300)],apple=apple,rgb=True)
+                gray=list(pages(path))[0][0]
+                self.assertEqual(gray.tobytes(),image.convert('L').tobytes())

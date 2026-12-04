@@ -46,6 +46,7 @@ Restart=no
 KillMode=control-group
 TimeoutStopSec=15
 NoNewPrivileges=yes
+PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
 ReadWritePaths=/var/lib/atari1029pd-ipp /run/lock/atari1029pd
