@@ -21,3 +21,13 @@ class IppInstallTests(unittest.TestCase):
     def test_invalid_serial_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(ValueError):module.stage(td,True,'bad serial')
+
+    def test_pending_desktop_jobs_block_install_before_writes(self):
+        import subprocess,sys
+        def run(argv,**kwargs):
+            if argv[:2]==['systemctl','is-active']:return subprocess.CompletedProcess(argv,3)
+            if argv[:2]==['lpstat','-o']:return subprocess.CompletedProcess(argv,0,stdout='Atari1029-IPP-123 queued')
+            return subprocess.CompletedProcess(argv,0)
+        with patch.object(sys,'argv',['install_ipp.py','--install']),patch.object(module.os,'geteuid',return_value=0),patch.object(module.shutil,'which',return_value='/usr/bin/tool'),patch.object(module.subprocess,'run',side_effect=run),patch.object(module,'stage') as stage:
+            with self.assertRaisesRegex(ValueError,'pending jobs'):module.main()
+            stage.assert_not_called()

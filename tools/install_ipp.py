@@ -96,6 +96,9 @@ def main():
     # Do not stop or overwrite a running service; its document could be printing.
     active=subprocess.run(['systemctl','is-active','--quiet',UNIT])
     if active.returncode==0:raise ValueError('Stop the IPP service after finishing its jobs before updating')
+    if shutil.which('lpstat'):
+        queued=subprocess.run(['lpstat','-o','Atari1029-IPP'],capture_output=True,text=True)
+        if queued.stdout.strip():raise ValueError('Atari1029-IPP has pending jobs; inspect/cancel them before installing')
     if Path('/var/lib/atari1029pd-ipp/failure.json').exists():raise ValueError('Unresolved transmission failure: inspect paper and clear it before updating')
     with tempfile.TemporaryDirectory(prefix='atari1029-ipp-install-') as td:
         payload=Path(td)/'root';stage(payload,a.execute,serial,a.port,a.raster)

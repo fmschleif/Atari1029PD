@@ -73,6 +73,9 @@ Text is still graphics at **60 × 63 dpi**. Prefer simple sans-serif fonts,
 12–14 pt or larger and black/white output. See [text and font guidance](CUPS.md#fonts-and-text-readability).
 A4 graphics width is limited to 203.2 mm; normal document margins prevent clipping.
 Paper must be aligned manually; full-page advance is approximately 296.33 mm.
+White bands use line-feed commands rather than full-width zero graphics data.
+After a short document the printer still advances the remaining A4 length; use
+manual paper alignment and allow this page advance to finish.
 
 The service defaults to threshold black/white rendering. For gray images, use
 `--raster Dither` when installing or starting a foreground session. To change an

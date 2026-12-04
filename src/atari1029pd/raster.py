@@ -77,9 +77,16 @@ def encode(bitmap):
     requests=[]
     for y in range(0,h,7):
         # ESC A (0x41) selects seven-pin graphics.
-        stream=(b'\x1b9' if y==0 else b'')+b'\x1bA'+w.to_bytes(2,'big')+band_bytes(bitmap,y)
-        # At 480 columns the printer wraps itself. EOL would print an extra blank band.
-        if w<MAX_WIDTH:stream+=b'\x9b'
+        prefix=b'\x1b9' if y==0 else b''
+        data=band_bytes(bitmap,y)
+        if not any(data):
+            # At 9 LPI an empty line advances the same seven-dot band. Avoid
+            # transferring 480 zero columns for white page margins.
+            stream=prefix+b'\x9b'
+        else:
+            stream=prefix+b'\x1bA'+w.to_bytes(2,'big')+data
+            # At 480 columns the printer wraps itself. EOL adds a blank band.
+            if w<MAX_WIDTH:stream+=b'\x9b'
         # EOL discards the REST OF ITS SIO FRAME. Start next band in a new frame.
         for start in range(0,len(stream),40):
             requests.append((0x57,0x4e,1,stream[start:start+40].ljust(40,b'\0')))
