@@ -113,7 +113,7 @@ def filter_main(argv=None):
         return 1
 
 
-def run_job(document,serial,log_dir,mock=False):
+def run_job(document,serial,log_dir,mock=False,before_request=None):
     requests=validate_job(document)
     report=Report(log_dir,'cups','mock' if mock else 'hardware')
     report.plan(requests);report.summary['pages']=document['pages']
@@ -129,6 +129,7 @@ def run_job(document,serial,log_dir,mock=False):
                 wire=SerialWire(rediscover(serial),report);stack.callback(wire.close)
             host=SIOHost(wire,report,sleep=(lambda _:None) if mock else __import__('time').sleep)
             for i,(c,a,b,data) in enumerate(requests):
+                if before_request:before_request()
                 result=host.transact(c,a,b,data)
                 if i==0 and result!=EXPECTED_STATUS:raise RuntimeError('Abweichender 1029-Status')
             report.summary['confirmed_transactions']=host.number

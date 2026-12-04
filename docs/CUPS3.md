@@ -145,6 +145,14 @@ restart. Invalid documents/options rejected before transmission do not create
 the gate. Some unsupported options are rejected when the job is processed,
 rather than during IPP Validate-Job.
 
+Cancel an active job in the desktop queue (or with `cancel Atari1029-IPP-JOBNUMBER`).
+The worker polls the IPP job state at most every 250 ms between SIO requests and
+stops sending requests when cancellation is observed. An in-flight SIO request
+and data already buffered by the printer can still finish. If the IPP server
+cannot be reached, transmission stops rather than continuing unchecked.
+Cancellation during transmission leaves the failure gate set: inspect the paper
+and use the recovery steps below before submitting a new job. No job is replayed.
+
 After an error: stop the service, inspect/realign paper, cancel pending jobs in
 `Atari1029-IPP` and clear the gate deliberately. For the installed service:
 

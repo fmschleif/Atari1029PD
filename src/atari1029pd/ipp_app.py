@@ -55,7 +55,11 @@ def job_main(argv=None):
             transmitting=True
             # Write BEFORE touching SIO: survives cancellation or process termination.
             durable_json(state/'failure.json',dict(error='Transmission in progress or interrupted',transmission_started=True))
-            result=run_job(document,config['serial'],folder/'transport',mock=not config['execute'])
+            from .ipp_cancel import CancellationMonitor
+            monitor = CancellationMonitor(config['port'], os.environ['IPP_JOB_ID']) if 'IPP_JOB_ID' in os.environ else None
+            if config['execute'] and monitor is None:
+                raise RuntimeError('Missing IPP job identity; cannot monitor cancellation')
+            result=run_job(document,config['serial'],folder/'transport',mock=not config['execute'],before_request=monitor)
             if result:raise RuntimeError('Transmission failed; no automatic replay')
             (folder/'result.json').write_text(json.dumps(dict(result='completed',hardware=config['execute']))+'\n')
             (state/'failure.json').unlink()
@@ -93,7 +97,7 @@ def main(argv=None):
             (state/'failure.json').unlink(missing_ok=True)
             print('Failure gate cleared; no job sent.');return 0
         serial=select_adapter(discover(),serial=args.serial).serial if args.execute else 'SIMULATED'
-        (state/'config.json').write_text(json.dumps(dict(execute=args.execute,serial=serial,raster=args.raster,layout=args.layout))+'\n')
+        (state/'config.json').write_text(json.dumps(dict(execute=args.execute,serial=serial,raster=args.raster,layout=args.layout,port=args.port))+'\n')
         spool=state/'spool';spool.mkdir(exist_ok=True)
         keys=state/'keys';keys.mkdir(exist_ok=True,mode=0o700)
         env=dict(os.environ,ATARI1029PD_IPP_STATE=str(state))
