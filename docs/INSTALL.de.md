@@ -1,0 +1,116 @@
+# Installation unter Linux
+
+Atari1029PD verbindet einen Atari 1029 über Lothareks **10502PC/SIO2PC-USB** direkt mit Linux. Ein Atari-Rechner ist nicht nötig. Enthalten sind ein CUPS-2-Treiber und Werkzeuge für Text, Bilder und PDF-Seiten.
+
+## Voraussetzungen
+
+Getestet: Ubuntu 24.04, CUPS 2.4, Python 3.12 und eine neuere Lotharek-Adapterrevision. Der Installer verwendet die Debian/Ubuntu-Verzeichnisse und systemd/udev. Andere Distributionen oder frühe Adapter mit invertierter RTS-Leitung sind nicht physisch geprüft; der CUPS-Backend unterstützt derzeit die neuere Leitungspolarität.
+
+Nur Adapter und Drucker am SIO-Bus anschließen. Atari-Rechner, FujiNet und andere SIO-Geräte trennen. SIO-Kabel bei ausgeschalteten Geräten umstecken, Papier und Farbband einlegen.
+
+## Pakete und Quellcode
+
+```sh
+sudo apt update
+sudo apt install git build-essential pkg-config libftdi1-2 libusb-1.0-0-dev \
+  python3-pil python3-serial poppler-utils cups cups-client cups-filters \
+  cups-filters-core-drivers acl
+
+git clone https://github.com/fmschleif/Atari1029PD.git
+cd Atari1029PD
+make check PYTHON=/usr/bin/python3
+/usr/bin/python3 tools/test_cups_pipeline.py
+./atari1029pd devices
+```
+
+Die Prüfungen arbeiten mit simuliertem SIO und drucken nichts. `devices` liest nur Systeminformationen. Der Modusumschalter wird auf dem Zielrechner aus Quellcode gebaut; das Repository enthält kein fertig kompiliertes Programm.
+
+## Einrichten
+
+```sh
+sudo /usr/bin/python3 tools/install_cups.py --install
+```
+
+Genau ein passender Adapter wird automatisch erkannt. Der normale Benutzer wird aus `SUDO_USER` übernommen. Bei Bedarf beides ausdrücklich angeben:
+
+```sh
+sudo /usr/bin/python3 tools/install_cups.py --install \
+  --desktop-user DEIN_BENUTZER --serial DEINE_ADAPTER_SERIENNUMMER
+```
+
+Installiert werden eine root-eigene Laufzeit unter `/opt/Atari1029PD`, CUPS-Filter und Backend, eine Druckerbeschreibung sowie eine auf die Adapter-Seriennummer begrenzte USB-Regel. Der Dienst läuft mit den Rechten der CUPS-Gruppe `lp`; das Backend benötigt keine Rootrechte. Protokolle liegen unter `/var/log/atari1029pd` und sind für den ausgewählten Benutzer zugänglich.
+
+Die Warteschlange **Atari1029** wird angelegt, ohne Netzwerkfreigabe und ohne den Standarddrucker zu ändern. Es wird kein Testdruck gestartet. Existiert schon eine andere Warteschlange dieses Namens, diese vorher umbenennen. Eine vorhandene USB-Regel wird für den Rückbau gesichert.
+
+**Danach den Adapter USB-seitig abziehen und wieder einstecken.**
+
+```sh
+lpstat -p Atari1029 -v
+./atari1029pd status --execute
+lp -d Atari1029 -o page-ranges=1 examples/pdf-test.pdf
+```
+
+Erwarteter Status: `00001429`. Status sendet keine Druckdaten, setzt aber Druckereinstellungen zurück. Nicht während eines anderen Druckauftrags abfragen.
+
+## Aus GIMP und anderen Anwendungen drucken
+
+Im Druckdialog **Atari1029** wählen. Standard sind Dithering, Kompaktmodus und Hochformat. Im GIMP-Druckdialog ebenfalls Hochformat wählen; ausdrücklich gewählte Anwendungseinstellungen können die Vorgabe übersteuern.
+
+Farben werden in Graustufen und schwarze Punktmuster umgesetzt. Die Vorschau der Anwendung kann trotzdem farbig bleiben. Der Treiber passt PDF-Seiten in ein Feld von maximal 180 × 270 mm ein. Im Kompaktmodus werden danach weiße Außenränder entfernt; es folgt kein Vorschub auf eine volle Seite. Bei etwa 60 × 63 Punkten pro Zoll gehen sehr kleine Schrift und feine Details verloren. Große Bilder werden verkleinert, nicht automatisch als Poster aufgeteilt.
+
+Eine Kopie pro Auftrag, maximal 50 PDF-Seiten. Für erhaltene Ränder und Seitenvorschub:
+
+```sh
+lp -d Atari1029 -o ContentLayout=Page dokument.pdf
+```
+
+Der A4-Vorschub ist auf 7-Punkt-Streifen gerundet, etwa 296,33 mm. Bei langen Endlosformularen kann Nachjustieren nötig sein. Der Drucker meldet nicht, ob Papier eingelegt ist.
+
+## Vorschau ohne Druck
+
+```sh
+./atari1029pd image bild.png --width-mm 150 --method dither
+./atari1029pd pdf dokument.pdf --page 1
+```
+
+Die Vorschau `preview.png`, das exakte Raster und die Protokolle stehen im ausgegebenen Laufordner. Erst `--execute` aktiviert die Hardware. `--mock` simuliert den Versand.
+
+## Aktualisieren und entfernen
+
+Vor einem Update offene Aufträge mit `lpstat -o Atari1029` prüfen und einen fehlgeschlagenen/teilweise gedruckten Auftrag bewusst abbrechen. Dann:
+
+```sh
+git pull --ff-only
+make check PYTHON=/usr/bin/python3
+sudo /usr/bin/python3 tools/install_cups.py --install
+```
+
+Der Installer aktualisiert die separate Systemkopie und verweigert ein Update bei wartenden Aufträgen. Protokolle bleiben erhalten.
+
+Entfernen, nachdem offene Aufträge geprüft und beendet wurden:
+
+```sh
+sudo /usr/bin/python3 tools/uninstall_cups.py --uninstall
+```
+
+Die Warteschlange und die Projekt-Systemdateien werden entfernt; eine vorherige USB-Regel wird wiederhergestellt. Druckprotokolle und gemeinsame Sperrdateien bleiben erhalten. Danach USB neu verbinden. Gemeinsam verwendete Systempakete und andere Drucker werden nicht entfernt.
+
+## Fehler
+
+Bei einem Backendfehler hält die Warteschlange an. Nicht einfach erneut aktivieren: Der Auftrag könnte teilweise schon gedruckt sein.
+
+```sh
+lpstat -o Atari1029
+cancel Atari1029-AUFTRAGSNUMMER
+cupsenable Atari1029
+```
+
+Papier prüfen und einen neuen Auftrag bewusst senden. Details unter `/var/log/atari1029pd`, gegebenenfalls `journalctl -u cups -n 80 --no-pager` und `/var/log/cups/error_log`.
+
+Nach USB-/Berechtigungsänderungen den Adapter neu verbinden. Falls gedreht wird:
+
+```sh
+lpoptions -p Atari1029 -o pdftopdfAutoRotate=false -o orientation-requested=3
+```
+
+Dann den Druckdialog neu öffnen. Weitere Optionen: [CUPS](CUPS.md), [CLI](BILD_UND_PDF.md), [vollständige englische Installation](INSTALL.md).

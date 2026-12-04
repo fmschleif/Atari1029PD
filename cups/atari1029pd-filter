@@ -1,0 +1,5 @@
+#!/usr/bin/python3
+import sys
+sys.path.insert(0,'/opt/Atari1029PD/src')
+from atari1029pd.cups_driver import filter_main
+sys.exit(filter_main())

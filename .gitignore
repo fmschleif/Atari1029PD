@@ -1,0 +1,11 @@
+/build/
+/logs/
+/dist/
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+*.deb
+.DS_Store
+/config/70-atari1029pd.rules

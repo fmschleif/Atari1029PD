@@ -1,0 +1,4 @@
+# Template only. tools/install_cups.py substitutes the detected serial.
+# Load before 73-seat-late.rules so uaccess can be applied.
+SUBSYSTEM=="usb", ATTR{idVendor}=="0403", ATTR{idProduct}=="6001", ATTR{serial}=="@SERIAL@", GROUP="lp", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", ATTRS{serial}=="@SERIAL@", GROUP="lp", MODE="0660", TAG+="uaccess"

@@ -1,0 +1,56 @@
+*PPD-Adobe: "4.3"
+*FormatVersion: "4.3"
+*FileVersion: "0.4.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "AT1029.PPD"
+*Manufacturer: "Atari"
+*Product: "(Atari 1029)"
+*ModelName: "Atari 1029"
+*ShortNickName: "Atari 1029"
+*NickName: "Atari 1029 - Lotharek USB"
+*PSVersion: "(3010) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "1"
+*cupsVersion: 2.0
+*cupsManualCopies: True
+*cupsMaxCopies: 1
+*cupsFilter2: "application/vnd.cups-pdf application/vnd.atari1029pd 0 atari1029pd-filter"
+*LandscapeOrientation: Plus90
+*OpenUI *PageSize/Paper Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: A4
+*PageSize A4/A4: "<</PageSize[595 842]>>setpagedevice"
+*PageSize Letter/US Letter: "<</PageSize[612 792]>>setpagedevice"
+*CloseUI: *PageSize
+*OpenUI *PageRegion/Paper Region: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: A4
+*PageRegion A4/A4: "<</PageSize[595 842]>>setpagedevice"
+*PageRegion Letter/US Letter: "<</PageSize[612 792]>>setpagedevice"
+*CloseUI: *PageRegion
+*DefaultImageableArea: A4
+*ImageableArea A4: "18 18 577 824"
+*ImageableArea Letter: "18 18 594 774"
+*DefaultPaperDimension: A4
+*PaperDimension A4: "595 842"
+*PaperDimension Letter: "612 792"
+*DefaultResolution: 60x63dpi
+*OpenUI *RasterMode/Graphics: PickOne
+*OrderDependency: 20 AnySetup *RasterMode
+*DefaultRasterMode: Dither
+*RasterMode Dither/Grayscale dots: ""
+*RasterMode Threshold/Black and white: ""
+*CloseUI: *RasterMode
+*DefaultFont: Courier
+*Font Courier: Standard "(001.007)" Standard ROM
+
+*OpenUI *ContentLayout/Output Layout: PickOne
+*OrderDependency: 30 AnySetup *ContentLayout
+*DefaultContentLayout: Compact
+*ContentLayout Compact/Content only - no page feed: ""
+*ContentLayout Page/Preserve page margins and advance: ""
+*CloseUI: *ContentLayout

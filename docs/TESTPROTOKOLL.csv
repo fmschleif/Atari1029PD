@@ -1,0 +1,10 @@
+Test;Command;Run directory;Transport result;Visual result;Notes
+Status;./atari1029pd status --execute;;;;
+Repeated status;./atari1029pd status --execute --repeat 10;;;;
+Text;./atari1029pd text --execute;;;;
+Graphics;./atari1029pd graphics --execute;;;;
+Repeated graphics;./atari1029pd stress --execute --repeat 3;;;;
+Image;./atari1029pd image examples/bildtest.png --width-mm 90 --execute;;;;
+Dithering;./atari1029pd image examples/bildtest.png --width-mm 90 --method dither --execute;;;;
+PDF;./atari1029pd pdf examples/pdf-test.pdf --page 1 --width-mm 120 --execute;;;;
+CUPS;lp -d Atari1029 -o page-ranges=1 examples/pdf-test.pdf;;;;
