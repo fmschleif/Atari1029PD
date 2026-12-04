@@ -50,6 +50,25 @@ lpoptions -p Atari1029 -o pdftopdfAutoRotate=false -o orientation-requested=3
 
 Reopen the application's print dialog after changing these defaults. In GIMP, check portrait and keep image width/height linked when changing the print size.
 
+## Fonts and text readability
+
+The CUPS driver renders LibreOffice text as graphics at **60 × 63 dpi**, rather
+than using the printer's built-in characters. At 12 pt the full font em height
+occupies only about ten vertical dots; visible letters occupy fewer. Thin
+strokes, serifs and narrow gaps can disappear or merge. Actual-size printing
+fixes page scaling but does not increase resolution.
+
+Try **DejaVu Sans or Liberation Sans at 12–14 pt** as a starting point. Bold may
+help thin strokes, but can also close narrow gaps. Increase the size further if
+necessary. These are starting suggestions, not guaranteed results for every font.
+Use **Black and white**, **Actual size (100 percent)** and one page per sheet
+for text. Grayscale dithering is intended for photographs and gray tones and can
+make letter edges ragged.
+
+A CUPS mode using the built-in printer characters is not implemented. It could
+suit plain text, but would not preserve arbitrary application fonts or exact
+LibreOffice layout.
+
 ## Page alignment
 
 The printer has no paper sensor or absolute page-position feedback. Position paper manually before starting. Page-mode A4 advance is rounded to 105 seven-dot bands, about 296.33 mm; Letter uses 99 bands, 279.4 mm. A4 rounding can accumulate over a long continuous form. Compact mode does not align subsequent pages to physical sheets.

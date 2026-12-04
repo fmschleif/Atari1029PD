@@ -134,3 +134,26 @@ lpoptions -p Atari1029 -o DocumentScale=Actual -o RasterMode=Threshold -o Conten
 ```
 
 Danach den Druckdialog neu oeffnen. Details: [CUPS.md](CUPS.md).
+
+### Schriftwahl und Lesbarkeit
+
+LibreOffice-Text wird vom CUPS-Treiber als Grafik mit **60 × 63 dpi** ausgegeben,
+nicht mit den eingebauten Druckerzeichen. Bei 12 pt umfasst bereits die gesamte
+Schriftkegelhoehe nur etwa zehn vertikale Rasterpunkte; die sichtbaren Buchstaben
+sind kleiner. Feine Striche, Serifen und enge Zwischenraeume koennen deshalb
+verschwinden oder zusammenlaufen. Originalgroesse korrigiert die Skalierung,
+erhoeht aber nicht die Rasteraufloesung.
+
+Als Ausgangspunkt **DejaVu Sans oder Liberation Sans in 12–14 pt** ausprobieren.
+Bei zu duennen Strichen kann Fettdruck helfen; bei ohnehin engen Buchstaben
+kann er dagegen Zwischenraeume schliessen. Fuer kleine oder feine Schriften
+gegebenenfalls weiter vergroessern. Diese Vorschlaege sind keine Garantie fuer
+jede Schrift und jedes Dokument.
+
+Fuer Text **Graphics → Black and white**, **Actual size (100 percent)** und
+eine Seite pro Blatt verwenden. **Grayscale dots** ist eher fuer Fotos und
+Graustufen gedacht und kann Schriftkanten ausfransen lassen.
+
+Ein CUPS-Modus mit den eingebauten Druckerzeichen ist derzeit nicht implementiert.
+Er koennte fuer einfachen Text geeigneter sein, wuerde aber beliebige
+LibreOffice-Schriftarten und das genaue Dokumentlayout nicht erhalten.
