@@ -26,7 +26,7 @@ class CupsTests(unittest.TestCase):
         for y in range(203,217):
             for x in range(100,120):canvas.putpixel((x,y),0)
         with patch('atari1029pd.cups_driver.load_source',return_value=canvas),patch('atari1029pd.cups_driver.convert',side_effect=lambda image,*a:image):
-            job=make_job(ROOT/'examples/pdf-test.pdf',{},None)
+            job=make_job(ROOT/'examples/pdf-test.pdf',{'DocumentScale':'Fit'},None)
         self.assertIsNone(job['page_advance_mm'])
         self.assertEqual(job['pages'][0]['width_dots'],20)
         self.assertEqual(job['pages'][0]['height_dots'],14)
@@ -34,6 +34,11 @@ class CupsTests(unittest.TestCase):
         rows=decode(validate_job(job)[1:])
         self.assertEqual(len(rows),4)  # two source pages, two actual bands each
         self.assertTrue(all(any(row) for row in rows))
+    def test_actual_size_page_has_native_dot_dimensions(self):
+        page=self.job['pages'][0]
+        # Fixture is 360 x 180 pt = 5 x 2.5 inches, not A4.
+        self.assertEqual(page['width_dots'],300)
+        self.assertEqual(page['height_dots'],158)
     def test_invalid_spool_rejected_before_hardware(self):
         for row in [dict(command=49,aux1=0,aux2=0,payload_hex=''),dict(command=87,aux1=78,aux2=1,payload_hex='00')]:
             job=json.loads(json.dumps(self.job));job['requests'][1]=row

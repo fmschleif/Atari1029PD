@@ -46,6 +46,24 @@ def convert(image,width_mm=180,height_mm=270,method='threshold',threshold=160):
     return gray.point(lambda v:255 if v>=threshold else 0,mode='1')
 
 
+def document_bitmap(path,page,max_height,method):
+    """Render PDF at physical printer resolution without shrinking its page."""
+    with tempfile.TemporaryDirectory(prefix='atari1029pd-native-') as td:
+        prefix=str(Path(td)/'page')
+        result=subprocess.run(['pdftoppm','-f',str(page),'-l',str(page),
+            '-singlefile','-rx',str(XDPI),'-ry',str(YDPI),'-png',str(path),prefix],
+            capture_output=True,text=True,timeout=60)
+        if result.returncode or not Path(prefix+'.png').exists():
+            raise ValueError('PDF-Seite konnte nicht gerendert werden: '+result.stderr.strip())
+        with Image.open(prefix+'.png') as image:
+            gray=image.convert('L')
+        # Center the printable 8-inch window; preserve physical character size.
+        left=max(0,(gray.width-MAX_WIDTH)//2)
+        gray=gray.crop((left,0,min(gray.width,left+MAX_WIDTH),min(gray.height,max_height)))
+        if method=='dither':return gray.convert('1',dither=Image.Dither.FLOYDSTEINBERG)
+        return gray.point(lambda v:255 if v>=160 else 0,mode='1')
+
+
 def band_bytes(bitmap,y):
     w,h=bitmap.size
     return bytes(sum((1<<(6-row)) for row in range(7)

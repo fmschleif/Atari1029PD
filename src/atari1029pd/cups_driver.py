@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 from urllib.parse import urlparse
-from .raster import load_source,convert,encode,artifacts
+from .raster import load_source,convert,encode,artifacts,document_bitmap
 from PIL import ImageOps
 from .protocol import SIOHost,EXPECTED_STATUS
 from .transport import device_lock,switch_mode,SerialWire
@@ -45,7 +45,10 @@ def make_job(pdf,opts,directory):
     compact=opts.get('ContentLayout','Compact')!='Page'
     requests=[(83,0x4e,1,b'')];pages=[]
     for page in range(1,count+1):
-        bitmap=convert(load_source(pdf,page,True),180, min(270,pitch-20),method)
+        if opts.get('DocumentScale','Actual')=='Fit':
+            bitmap=convert(load_source(pdf,page,True),180,min(270,pitch-20),method)
+        else:
+            bitmap=document_bitmap(pdf,page,total_bands*7,method)
         # CUPS can center a tiny source on an A4 canvas. Compact output
         # removes that surrounding whitespace at the final dot resolution.
         if compact:

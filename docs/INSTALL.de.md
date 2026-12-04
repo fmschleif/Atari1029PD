@@ -114,3 +114,23 @@ lpoptions -p Atari1029 -o pdftopdfAutoRotate=false -o orientation-requested=3
 ```
 
 Dann den Druckdialog neu öffnen. Weitere Optionen: [CUPS](CUPS.md), [CLI](BILD_UND_PDF.md), [vollständige englische Installation](INSTALL.md).
+
+## LibreOffice, Text und Druckgroesse
+
+Fuer Dokumente: **A4 Hochformat**, **eine Seite pro Blatt**, **100 % / Originalgroesse**.
+Der Installer setzt **Document size → Actual size (100 percent)**,
+**Graphics → Black and white** und **Output Layout → Preserve page margins and advance**.
+Der Treiber verkleinert die A4-Seite damit nicht mehr zusaetzlich.
+Die maximale Druckbreite ist 203,2 mm; auf A4 werden aussen etwa 3,4 mm je Seite abgeschnitten.
+Normale Dokumentraender einhalten. Text wird weiterhin als Grafik mit 60 × 63 dpi gedruckt.
+Fuer Fotos/GIMP **Grayscale dots** waehlen; fuer Text ist **Black and white** meist klarer.
+
+Bestehende Installation nach Ende laufender Auftraege mit dem aktuellen Installer aktualisieren:
+
+```sh
+make
+sudo /usr/bin/python3 tools/install_cups.py --install --desktop-user "$USER"
+lpoptions -p Atari1029 -o DocumentScale=Actual -o RasterMode=Threshold -o ContentLayout=Page -o scaling=100 -o number-up=1
+```
+
+Danach den Druckdialog neu oeffnen. Details: [CUPS.md](CUPS.md).
