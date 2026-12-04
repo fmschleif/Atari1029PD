@@ -195,7 +195,10 @@ lpoptions -p Atari1029-IPP -o media=iso_a4_210x297mm \
 
 Danach **Atari1029-IPP** in LibreOffice/GIMP auswaehlen: A4 Hochformat,
 eine Seite pro Blatt, eine Kopie, Originalgroesse. Der Dienst laeuft im
-Hintergrund; ein Terminal muss nicht offen bleiben. Die Druckqualitaet bleibt
+Hintergrund; ein Terminal muss nicht offen bleiben. Standardmaessig stoppt er
+nach dem letzten bedruckten Streifen, ohne den weissen A4-Rest vorzuschieben.
+Leere Seiten werden uebersprungen. Nur mit `--layout Page` beim Installieren
+wird stattdessen bis zum naechsten Seitenanfang vorgeschoben. Die Druckqualitaet bleibt
 auf die native Grafikaufloesung von 60 × 63 dpi begrenzt.
 
 Ein PDF-Test ohne Desktop-Warteschlange (druckt bei aktivem Hardwaredienst):

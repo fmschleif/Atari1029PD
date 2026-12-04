@@ -2,7 +2,7 @@
 import re
 from .raster import XDPI,YDPI,MAX_WIDTH,encode,artifacts
 from .raster_input import pages
-from PIL import Image
+from PIL import Image,ImageOps
 
 
 def page_selection(value,count):
@@ -60,7 +60,7 @@ def validate_options(env):
             if not isinstance(value,str) or not value.isdigit() or not minimum<=int(value)<=10000:raise ValueError('Unsupported media margin')
 
 
-def raster_job(source,method,directory,selection=None):
+def raster_job(source,method,directory,selection=None,layout="Compact"):
     # Fully decode every page before ANY SIO command, including unselected pages.
     decoded=list(pages(source))
     chosen=page_selection(selection,len(decoded))
@@ -72,13 +72,22 @@ def raster_job(source,method,directory,selection=None):
         left=max(0,(image.width-MAX_WIDTH)//2)
         image=image.crop((left,0,min(image.width,left+MAX_WIDTH),min(image.height,735)))
         bitmap=image.convert('1',dither=Image.Dither.FLOYDSTEINBERG) if method=='Dither' else image.point(lambda v:255 if v>=160 else 0,mode='1')
+        if layout=='Compact':
+            ink=ImageOps.invert(bitmap.convert('L')).getbbox()
+            if ink is None:
+                metadata.append(dict(page=number,blank=True,paper_advance_mm=0))
+                continue
+            # Preserve top/left placement and physical type size, trim only
+            # the unused tail. Do not feed the rest of the A4 canvas.
+            bitmap=bitmap.crop((0,0,bitmap.width,ink[3]))
         rows=encode(bitmap)
         folder=directory/f'page-{number:03d}';folder.mkdir()
         meta=artifacts(bitmap,rows,folder,source)
         bands=(bitmap.height+6)//7
-        rows.append((87,0x4e,1,b'\x1b9'.ljust(40,b'\0')))
-        rows.extend([(87,0x4e,1,b'\x9b'.ljust(40,b'\0'))]*(105-bands))
-        rows.append((87,0x4e,1,b'\x1b6'.ljust(40,b'\0')))
+        if layout=='Page':
+            rows.append((87,0x4e,1,b'\x1b9'.ljust(40,b'\0')))
+            rows.extend([(87,0x4e,1,b'\x9b'.ljust(40,b'\0'))]*(105-bands))
+            rows.append((87,0x4e,1,b'\x1b6'.ljust(40,b'\0')))
         requests.extend(rows);metadata.append(dict(page=number,**meta))
-    return dict(format='atari1029pd-cups-v1',pages=metadata,page_size='A4',content_layout='Page',page_advance_mm=105*25.4/9,
+    return dict(format='atari1029pd-cups-v1',pages=metadata,page_size='A4',content_layout=layout,page_advance_mm=105*25.4/9 if layout=='Page' else None,
                 requests=[dict(command=c,aux1=a,aux2=b,payload_hex=d.hex()) for c,a,b,d in requests])

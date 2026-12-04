@@ -16,6 +16,7 @@ class IppInstallTests(unittest.TestCase):
                 self.assertEqual('--execute' in unit,execute)
                 self.assertIn('User=lp',unit)
                 self.assertIn('Restart=no',unit)
+                self.assertIn('--layout Compact',unit)
                 self.assertTrue((Path(td)/'opt/Atari1029PD-IPP/config/ipp-printer.conf').exists())
                 self.assertFalse((Path(td)/'usr/lib/cups').exists())
     def test_invalid_serial_rejected(self):

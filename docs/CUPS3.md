@@ -72,10 +72,15 @@ libcups 3 client/server/raster interoperability has been tested separately.
 Text is still graphics at **60 × 63 dpi**. Prefer simple sans-serif fonts,
 12–14 pt or larger and black/white output. See [text and font guidance](CUPS.md#fonts-and-text-readability).
 A4 graphics width is limited to 203.2 mm; normal document margins prevent clipping.
-Paper must be aligned manually; full-page advance is approximately 296.33 mm.
-White bands use line-feed commands rather than full-width zero graphics data.
-After a short document the printer still advances the remaining A4 length; use
-manual paper alignment and allow this page advance to finish.
+Paper must be aligned manually. By default **Compact** layout stops after the
+last ink band and skips entirely blank pages; it preserves physical font size,
+top margin and horizontal placement. It does not feed the unused white remainder
+of the A4 canvas. Multiple document pages follow one another without automatic
+alignment to sheet boundaries.
+
+Use `--layout Page` when installing or starting the service only if you want
+full-page alignment: then page advance is approximately 296.33 mm, including the
+white remainder. White bands use line-feed commands, not full-width zero data.
 
 The service defaults to threshold black/white rendering. For gray images, use
 `--raster Dither` when installing or starting a foreground session. To change an
@@ -155,6 +160,9 @@ Clearing the gate sends nothing. Submit a NEW job only after deciding a reprint
 is appropriate. Do not use both the legacy and IPP queues concurrently; the
 shared adapter lock prevents simultaneous transmission but cannot align paper
 for you. If an IPP response is lost, check logs/paper before resubmitting.
+If USB descriptor/status access reports a temporary error before SIO starts, stop
+the service and reconnect the adapter at USB before deliberately retrying. Check
+the failed-job log first; a USB reconnect does not resolve an uncertain print job.
 
 Each `jobs/<unique-id>/` contains previews, exact raster, request plan, result and
 transport logs. These include document contents; do not publish them. Completed
@@ -185,8 +193,12 @@ must be converted to monochrome by the client. Unsupported raster layouts,
 oversized/truncated jobs, duplex and extra copies are rejected before SIO.
 Input limit: 64 MiB, 50 pages, 128 million decoded pixels per job.
 
-Physical SIO/1029 printing was confirmed by the project user, including the first
-IPP prototype, on 2026-12-04. Automated protocol/raster tests use simulated SIO.
+Physical IPP/PWG printing on the Atari 1029 was verified on 2026-12-04: the
+compact example completed with 202 confirmed SIO transactions and IPP job state
+`completed`, without a full-page advance; the project user confirmed correct stopping on paper.
+Its earlier full-canvas version used
+1,369 transactions. The temporary hardware test service was stopped afterward.
+Automated protocol/raster tests otherwise use simulated SIO.
 The local integration matrix includes CUPS 2.4.7 and separately built **libcups
 3.0.3** client, server and raster library; the installed system CUPS was unchanged.
 This is not an IPP Everywhere/AirPrint certification or a hardware test of every

@@ -16,12 +16,13 @@ PREFIX=Path('/opt/Atari1029PD-IPP')
 UNIT='atari1029pd-ipp.service'
 
 
-def stage(destination,execute=False,serial=None,port=8631,raster="Threshold"):
+def stage(destination,execute=False,serial=None,port=8631,raster="Threshold",layout="Compact"):
     destination=Path(destination)
     if destination.exists() and any(destination.iterdir()):raise ValueError('Staging directory must be empty')
     if execute and (not serial or not re.fullmatch(r'[A-Za-z0-9_-]+',serial)):raise ValueError('Hardware mode requires an adapter serial')
     if not 1024<=port<=65535:raise ValueError('Invalid port')
     if raster not in ('Threshold','Dither'):raise ValueError('Invalid raster mode')
+    if layout not in ('Compact','Page'):raise ValueError('Invalid layout')
     runtime=destination/str(PREFIX).lstrip('/')
     shutil.copytree(ROOT/'src',runtime/'src',ignore=shutil.ignore_patterns('__pycache__'))
     for name in ('config/ipp-printer.conf','tools/ipp_job.py','tools/printer_app.py','build/lotharek-switch'):
@@ -40,7 +41,7 @@ Group=lp
 UMask=0077
 StateDirectory=atari1029pd-ipp
 StateDirectoryMode=0700
-ExecStart=/usr/bin/python3 {PREFIX}/tools/printer_app.py --state-dir /var/lib/atari1029pd-ipp --port {port} --raster {raster}{flags}
+ExecStart=/usr/bin/python3 {PREFIX}/tools/printer_app.py --state-dir /var/lib/atari1029pd-ipp --port {port} --raster {raster} --layout {layout}{flags}
 Restart=no
 KillMode=control-group
 TimeoutStopSec=15
@@ -71,6 +72,7 @@ def main():
     actions.add_argument('--uninstall',action='store_true',help='Remove inactive service/runtime, retaining logs (sudo)')
     p.add_argument('--execute',action='store_true',help='Enable real printing; installed service defaults to mock')
     p.add_argument('--serial');p.add_argument('--port',type=int,default=8631)
+    p.add_argument('--layout',choices=['Compact','Page'],default='Compact')
     p.add_argument('--raster',choices=['Threshold','Dither'],default='Threshold')
     a=p.parse_args()
     if a.uninstall:
@@ -88,7 +90,7 @@ def main():
     serial=a.serial
     if a.execute and not serial:serial=select_adapter(discover()).serial
     if not (ROOT/'build/lotharek-switch').exists():raise ValueError('Run make first')
-    if a.stage:stage(a.stage,a.execute,serial,a.port,a.raster);print('Staged; no service changed or print submitted.');return
+    if a.stage:stage(a.stage,a.execute,serial,a.port,a.raster,a.layout);print('Staged; no service changed or print submitted.');return
     if os.geteuid()!=0:raise ValueError('Use sudo for --install')
     for name in ('ippeveprinter','ipptool','systemctl','systemd-tmpfiles','udevadm','pdfinfo','pdftoppm'):
         if not shutil.which(name):raise ValueError('Missing command: '+name)
@@ -101,7 +103,7 @@ def main():
         if queued.stdout.strip():raise ValueError('Atari1029-IPP has pending jobs; inspect/cancel them before installing')
     if Path('/var/lib/atari1029pd-ipp/failure.json').exists():raise ValueError('Unresolved transmission failure: inspect paper and clear it before updating')
     with tempfile.TemporaryDirectory(prefix='atari1029-ipp-install-') as td:
-        payload=Path(td)/'root';stage(payload,a.execute,serial,a.port,a.raster)
+        payload=Path(td)/'root';stage(payload,a.execute,serial,a.port,a.raster,a.layout)
         for source in payload.rglob('*'):
             if not source.is_file():continue
             target=Path('/')/source.relative_to(payload);target.parent.mkdir(parents=True,exist_ok=True)

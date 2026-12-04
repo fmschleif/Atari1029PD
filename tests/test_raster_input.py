@@ -40,7 +40,21 @@ class RasterInputTests(unittest.TestCase):
     def test_job_native_size_and_full_page_advance(self):
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/'input';write_pages(path,[(Image.new('L',(496,737),255),60,63)])
-            job=raster_job(path,'Threshold',Path(td))
+            job=raster_job(path,'Threshold',Path(td),layout='Page')
             self.assertEqual(job['pages'][0]['width_dots'],480)
             self.assertEqual(job['pages'][0]['height_dots'],735)
             self.assertAlmostEqual(job['page_advance_mm'],296.333333,places=5)
+
+    def test_compact_stops_after_last_ink_and_skips_blank_pages(self):
+        image=Image.new('L',(496,737),255)
+        image.putpixel((200,20),0)
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'input'
+            write_pages(path,[(image,60,63),(Image.new('L',(496,737),255),60,63)])
+            job=raster_job(path,'Threshold',Path(td))
+            self.assertEqual(job['content_layout'],'Compact')
+            self.assertIsNone(job['page_advance_mm'])
+            self.assertEqual(job['pages'][0]['height_dots'],21)
+            self.assertTrue(job['pages'][1]['blank'])
+            self.assertEqual(job['pages'][1]['paper_advance_mm'],0)
+            self.assertLess(len(job['requests']),20)

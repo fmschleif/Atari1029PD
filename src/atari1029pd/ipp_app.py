@@ -46,10 +46,10 @@ def job_main(argv=None):
             validate_options(os.environ)
             mime=os.environ.get('CONTENT_TYPE')
             if mime=='application/pdf':
-                opts=dict(PageSize='A4',DocumentScale='Actual',RasterMode=config['raster'],ContentLayout='Page')
+                opts=dict(PageSize='A4',DocumentScale='Actual',RasterMode=config['raster'],ContentLayout=config.get('layout','Compact'))
                 document=make_job(source,opts,folder,os.environ.get('IPP_PAGE_RANGES'))
             elif mime in ('image/pwg-raster','image/urf'):
-                document=raster_job(source,config['raster'],folder,os.environ.get('IPP_PAGE_RANGES'))
+                document=raster_job(source,config['raster'],folder,os.environ.get('IPP_PAGE_RANGES'),config.get('layout','Compact'))
             else:raise ValueError('Supported formats: PDF, PWG Raster, Apple Raster')
             (folder/'plan.json').write_text(json.dumps(document,indent=2)+'\n')
             transmitting=True
@@ -76,6 +76,7 @@ def main(argv=None):
     parser.add_argument('--serial',help='Select one Lotharek adapter')
     parser.add_argument('--port',type=int,default=8631)
     parser.add_argument('--state-dir',type=Path,help='Private spool, plans, previews and logs')
+    parser.add_argument('--layout',choices=['Compact','Page'],default='Compact',help='Stop after last ink (default), or advance full A4 page')
     parser.add_argument('--raster',choices=['Threshold','Dither'],default='Threshold')
     parser.add_argument('--clear-failure',action='store_true',help='After inspecting paper, clear the gate; never replays a job')
     args=parser.parse_args(argv)
@@ -92,7 +93,7 @@ def main(argv=None):
             (state/'failure.json').unlink(missing_ok=True)
             print('Failure gate cleared; no job sent.');return 0
         serial=select_adapter(discover(),serial=args.serial).serial if args.execute else 'SIMULATED'
-        (state/'config.json').write_text(json.dumps(dict(execute=args.execute,serial=serial,raster=args.raster))+'\n')
+        (state/'config.json').write_text(json.dumps(dict(execute=args.execute,serial=serial,raster=args.raster,layout=args.layout))+'\n')
         spool=state/'spool';spool.mkdir(exist_ok=True)
         env=dict(os.environ,ATARI1029PD_IPP_STATE=str(state))
         command=[server,'-n','localhost','-p',str(args.port),'-r','off','--no-web-forms',

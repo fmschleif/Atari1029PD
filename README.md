@@ -72,6 +72,7 @@ GPL-2.0-or-later. The adapter mode switch is based on Matthias Reichl's AtariSIO
 
 The independent IPP Printer Application accepts standard PWG and Apple Raster,
 with native capability reporting, persistent failure gating and a systemd installer.
+It stops after the printed content by default, without feeding the unused A4 tail.
 Simulation is the default; `--execute` explicitly enables the physical printer.
 CUPS 2 desktop filtering and libcups 3.0.3 client/server/raster interoperability
 have been tested. The existing queue remains available.
