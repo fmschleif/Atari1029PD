@@ -67,3 +67,9 @@ make check PYTHON=/usr/bin/python3
 Tests use simulated SIO and do not print. [Test plan](docs/TESTPLAN.md).
 
 GPL-2.0-or-later. The adapter mode switch is based on Matthias Reichl's AtariSIO utility. Bundled third-party files retain their original licenses. See [NOTICE](NOTICE.md) and [sources](docs/QUELLEN.md).
+
+## Experimental CUPS 3 preparation
+
+A separate, PPD-free local PDF/IPP prototype is available for testing, with simulated
+SIO by default. It does not replace the working CUPS 2 queue. See
+[scope, tests and explicit hardware mode](docs/CUPS3.md).
