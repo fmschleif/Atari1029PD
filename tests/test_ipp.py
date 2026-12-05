@@ -63,3 +63,12 @@ with patch('atari1029pd.ipp_app.make_job',return_value={}),patch('atari1029pd.ip
                         send.assert_not_called()
                 finally:
                     if child.poll() is None:child.kill();child.wait()
+
+    def test_pinned_adapter_can_be_absent_at_service_start(self):
+        from atari1029pd.ipp_app import main
+        with tempfile.TemporaryDirectory() as td:
+            with patch('atari1029pd.ipp_app.shutil.which',return_value='/usr/bin/ippeveprinter'),patch('atari1029pd.ipp_app.discover',side_effect=AssertionError('USB must not be required at startup')),patch('atari1029pd.ipp_app.subprocess.Popen') as popen:
+                popen.return_value.wait.return_value=0
+                popen.return_value.poll.return_value=0
+                self.assertEqual(main(['--execute','--serial','TEST123','--state-dir',td]),0)
+                self.assertEqual(json.loads((Path(td)/'config.json').read_text())['serial'],'TEST123')

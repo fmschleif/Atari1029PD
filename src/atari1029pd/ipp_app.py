@@ -96,7 +96,9 @@ def main(argv=None):
         if args.clear_failure:
             (state/'failure.json').unlink(missing_ok=True)
             print('Failure gate cleared; no job sent.');return 0
-        serial=select_adapter(discover(),serial=args.serial).serial if args.execute else 'SIMULATED'
+        # A pinned adapter need not be connected at boot. run_job verifies it
+        # again before opening USB; do not make IPP availability depend on it.
+        serial=(args.serial or select_adapter(discover()).serial) if args.execute else 'SIMULATED'
         (state/'config.json').write_text(json.dumps(dict(execute=args.execute,serial=serial,raster=args.raster,layout=args.layout,port=args.port))+'\n')
         spool=state/'spool';spool.mkdir(exist_ok=True)
         keys=state/'keys';keys.mkdir(exist_ok=True,mode=0o700)

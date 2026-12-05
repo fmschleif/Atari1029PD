@@ -219,3 +219,9 @@ cancellation/power-loss scenario. The service intentionally runs locally.
 References: [OpenPrinting ippeveprinter](https://openprinting.github.io/cups/doc/man-ippeveprinter.html),
 [libcups 3](https://github.com/OpenPrinting/libcups),
 [OpenPrinting driver transition](https://openprinting.github.io/cups/drivers.html).
+
+With an explicitly configured adapter serial (as installed by the hardware
+installer), the IPP service starts even if USB is disconnected at boot. Connect
+the adapter before submitting a job. Adapter identity and access are verified
+when the job is transmitted; interrupted/failed jobs are never replayed
+automatically.
