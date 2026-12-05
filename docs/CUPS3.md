@@ -138,6 +138,22 @@ SIGKILL with persistent failure gating.
 
 ## Errors, recovery and logs
 
+If the desktop queue reports that the printer is unavailable, check
+`systemctl status atari1029pd-ipp` and
+`journalctl -u atari1029pd-ipp -n 50 --no-pager`.
+Older installations could fail at boot when USB was absent. Current versions
+start with the configured adapter serial and check USB when transmitting.
+Connect the adapter before printing. Starting the service with
+`sudo systemctl start atari1029pd-ipp` can release an already queued job;
+do not submit a duplicate.
+
+If an update reports `Unresolved transmission failure`, first inspect the paper
+and cancel unwanted queued jobs. Stop the service and clear the gate using the
+commands below, then rerun `sudo /usr/bin/python3 tools/install_ipp.py --install --execute`
+from your updated checkout instead of the service-start command. Installation
+starts the updated service but does not resubmit a rejected job. Submit a new
+job once after recovery if the original is no longer queued.
+
 A failed/interrupted transmission leaves `failure.json` and blocks all later
 jobs. The gate is written durably before any SIO command. The service does not
 automatically replay a request, and the installed unit does not automatically

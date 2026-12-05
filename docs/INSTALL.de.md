@@ -212,3 +212,33 @@ unbeabsichtigte Auftraege abbrechen und erst danach die Fehlersperre aufheben.
 Die vollstaendige Anleitung mit Dienststeuerung, Wiederanlauf, Deinstallation,
 Grenzen und Tests steht in [CUPS3.md](CUPS3.md). Der komplette CUPS-3-Desktop
 wurde nicht getestet; die libcups-3-Protokoll- und Rasteranbindung dagegen schon.
+
+### IPP: Nach Neustart oder Abbruch druckt nichts
+
+Bei „Drucker nicht verfuegbar“ zuerst `systemctl status atari1029pd-ipp`
+und die Dienstprotokolle pruefen. Aeltere Versionen konnten beim Booten ohne
+USB-Adapter aussteigen. Die aktuelle Version startet auch ohne angeschlossenen
+Adapter; vor dem Drucken muss dieser verbunden sein. Ein Dienststart mit
+`sudo systemctl start atari1029pd-ipp` kann einen wartenden Auftrag freigeben:
+keine zweite Kopie senden.
+
+Ein abgebrochener Druck hinterlaesst eine Fehlersperre. Papier pruefen/ausrichten
+und unerwuenschte Auftraege in der Warteschlange loeschen, dann:
+
+```sh
+sudo systemctl stop atari1029pd-ipp
+sudo /usr/bin/python3 /opt/Atari1029PD-IPP/tools/printer_app.py \
+  --state-dir /var/lib/atari1029pd-ipp --clear-failure
+sudo systemctl start atari1029pd-ipp
+```
+
+Das Aufheben der Sperre druckt nichts. Falls ein Update mit
+`Unresolved transmission failure` blockiert wurde, statt des letzten Befehls
+im aktualisierten Projektordner den Installer ausfuehren:
+
+```sh
+sudo /usr/bin/python3 tools/install_ipp.py --install --execute
+```
+
+Der Installer startet den Dienst. Ein bereits abgewiesener Auftrag wird nicht
+erneut gesendet; bei leerer Warteschlange das Dokument einmal neu drucken.
